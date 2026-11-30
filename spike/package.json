@@ -1,0 +1,14 @@
+{
+  "name": "hanko-spike",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "smoke": "node smoke.mjs",
+    "rpc": "node rpc-check.mjs"
+  },
+  "dependencies": {
+    "@qorechain/qoreseal": "^0.1.0",
+    "shamir-secret-sharing": "^0.0.4",
+    "viem": "^2.58.8"
+  }
+}

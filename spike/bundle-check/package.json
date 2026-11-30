@@ -1,0 +1,1 @@
+{"name":"bundle-check","private":true,"type":"module","scripts":{"build":"vite build"},"dependencies":{"@qorechain/qoreseal":"^0.1.0","shamir-secret-sharing":"^0.0.4"},"devDependencies":{"vite":"^5.4.21"}}
