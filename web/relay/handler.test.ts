@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { validateRelayRequest } from "./relay";
+import { validateRelayRequest } from "./handler";
 
 const A = "0x" + "1".repeat(40);
 const sig = "0x" + "ab".repeat(100);

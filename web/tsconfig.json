@@ -12,5 +12,5 @@
     "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "api", "vite.config.ts"]
+  "include": ["src", "relay", "vite.config.ts"]
 }
