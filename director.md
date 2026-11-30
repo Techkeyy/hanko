@@ -1,0 +1,65 @@
+# Hanko: director log
+
+> **STATUS (2026-11-30): BUILDING. Phase 1 DEFINE done; Phase 2 feasibility spike under way. Nothing deployed.**
+> Deadline: **2026-12-02 23:59 UTC** (the project goes read-only then). Target: submit by **Dec 2 18:00 UTC**.
+> Research: `Desktop/skill/idea-research/qorechain-build-before-qday-idea-research.md` (§1 to §14; the idea was called "Booth" there).
+> Director standard: `Desktop/skill/master director skill.txt`. Builders: Sonnet (code), Haiku (chores). Keep credit use low.
+
+## Product contract (Phase 1)
+
+- **PRODUCT:** Hanko (判子, Japanese for "seal"). Secret ballots that stay secret after Q-Day.
+- **INTENDED USER:** a DAO, committee, jury or hackathon panel that needs a secret vote; its voters; 3 keyholders.
+- **CORE PROBLEM:** on-chain votes are public (copying, herding, pressure). Classically encrypted votes stored on a public chain become readable on Q-Day.
+- **CORE PROMISE:** individual votes are never published. Only totals are, after 2 of 3 keyholders post matching ML-DSA-87-signed counts that the contract verifies.
+- **CORE OUTCOME:** *Hanko is only genuinely working when a poll created by anyone, voted on by voters in their own browsers through QoreX, is counted by 2 of its 3 keyholders in the Hanko web app, and the contract finalizes totals that match the votes cast, while no individual vote ever appears on chain or on any public page.*
+
+**Real user journey (the primary acceptance test, all in the deployed web app):**
+1. The creator connects QoreX and creates a poll: question, options, closing time, voter allowlist, 3 keyholders (who have set up keys in the app).
+2. A voter opens the poll link, connects QoreX, picks an option, and seals it. QoreX asks for one signature and one tx. The page shows "Your vote is sealed". The explorer shows only ciphertext.
+3. The poll closes. Each keyholder opens the poll in the app and clicks "Count". The app opens their shares, re-seals them for the other keyholders, reconstructs the ballots locally, counts them, and posts signed totals.
+4. Once 2 posts match, anyone sees the totals. A voter clicks "Was my ballot included?" and sees ✓.
+5. The keyholder clicks "Forget my key" (deletes the local KEM secret).
+
+**Keyholder setup (one time):** the app generates an ML-KEM-1024 keypair in the browser, registers the public key on chain, and keeps the secret locally (with a backup file download). It is never sent anywhere.
+
+## Scope
+
+- **NOW:** contract (polls, allowlist, ballots + voter ML-DSA sig via pqcVerify, share commitments, peer re-seal batches, signed tallies, finalize on 2 matching, Disputed, CouldNotCount); web app (create / vote / keyholder setup / count / results / inclusion check); Foundry tests + CI; deploy on diana; tx proof table; README, AI_USAGE.md, THREAT_MODEL.md, video.
+- **NEXT (only if NOW is done):** sealed-until-close mode (public recount); re-voting UI polish.
+- **LATER:** receipt-freeness, ZK validity proofs, mainnet (needs the PQC precompiles activated by governance).
+- **DISTRACTION:** token-weighted voting, liveness bonds, cross-VM receipt.
+
+## Claim ledger (from research §11b; status updates as proof lands)
+
+| Claim | Mechanism | Boundary | Status |
+| --- | --- | --- | --- |
+| Nobody can read a vote before close (except 2 colluding keyholders) | Ballot AES key Shamir 2-of-3, each share QoreSeal'd to one keyholder | Crypto + contract stores ciphertext only | UNPROVEN |
+| Individual votes are never published (only the counting keyholders see them) | Only totals are posted; peer shares are re-sealed, never published in the clear | Contract has no plaintext path | UNPROVEN |
+| Stays secret after Q-Day against outsiders | ML-KEM-1024 + X25519 hybrid; keyholders delete their KEM key | Crypto | UNPROVEN |
+| A stolen classical key can't cast a vote | Ballot carries ML-DSA-87 sig (QoreX signArbitrary), verified by pqcVerify against pqcKeyStatus (possessionProven) | Contract (HARD) | UNPROVEN |
+| Counted by a panel that has to agree | finalize needs 2 matching pqcVerify'd tallies over the same counted-set hash | Contract (HARD) | UNPROVEN |
+| A voter can confirm their ballot was included | Ballot ID in the signed counted set | Contract + client | UNPROVEN |
+
+Disclosed limits: 2 colluding keyholders can read votes or agree on a false total; not receipt-free (a voter can prove their vote); turnout (who voted) is public; recount from history needs an archive node.
+
+## Payoff table (research §10, the code must implement every row)
+
+2+ matching → Finalized · 2 differ → Disputed, wait for the 3rd · <2 match by the reveal deadline → CouldNotCount (ballots stay sealed) · ballot after close → refused · ineligible or no proven PQ key → refused · bad ML-DSA sig → refused · double vote → latest counts · malformed ballot → counted as spoiled.
+
+## Rubric → evidence
+
+Works 25% (live site + tx table) · Tech 25% (QoreSeal, KEM registry, pqcKeyStatus, pqcVerify, EVM window, QoreX; kits in package.json) · PQ correctness 20% (THREAT_MODEL, tests, CI, ret.length guards, possessionProven, AAD) · Originality 15% (only encrypted-ballot entry of 270) · Clarity 15% (video, README).
+
+## Owner actions needed
+
+- [x] Fest registration complete (owner confirmed 2026-11-30) (GitHub, details, X, QoreX testnet address).
+- [ ] Testnet QOR from the faucet for the demo wallets.
+- [ ] Final UAT, step by step.
+
+## Log
+
+- 2026-11-30: Re-ran research (§13/§14): no voting rival among 270. signArbitrary bytes = `"qorechain-msg-v1|" + chainId + "|" + data` (proven by the Countersign repo). Folder and repo created. Spike agent dispatched (QoreX browser APIs, KEM registration from the browser, QoreSeal in the browser).
+- 2026-11-30: Owner confirmed fest registration. Contract builder (Sonnet) dispatched in parallel with the spike. Design simplification: no share commitments in NOW (they only matter for the NEXT public-recount mode). The counted set is decided on chain (latest ballot per voter), and the contract enforces sum(totals) + spoiled == unique voters, so keyholders cannot silently drop a ballot (HARD). Which option a ballot went to is still the keyholders' attestation.
+- 2026-11-30: Contract builder done (979c199). Director re-ran `forge test`: **51/51 pass** (mock precompiles, so L2 / COMPONENT PROVEN). Fail-closed precompile guards, possessionProven, sum check and replay tests confirmed by grep. The critical-bug/audit pass is still owed before deploy. Waiting on the spike.
+- 2026-11-30: Spike done (b9e0b7d, SPIKES.md). Results: QoreX connect, signArbitrary, QoreSeal in the browser (pure JS, 33 kB gzip) and precompile reads WORK. **Blocked:** QoreX refuses MsgRegisterKEMKey from websites, so Hanko keeps its own keyholder KEM registry, bound by a pqcVerify'd ML-DSA sig (covers the rubric's "registered recipient keys + ML-DSA key binding" on chain). **Risk:** QoreX browser EVM send is docs-only, not proven by any fest repo (qredit says it failed), so every action is now **signature-authorized with an explicit actor**: anyone or a relay can submit, and an ECDSA key alone can do nothing. possessionProven is no longer required (live accounts show false); the fresh sender-bound ML-DSA sig proves possession. Seal mode: `mlkem` (pure ML-KEM-1024, no X25519 key needed). Faucet: dashboard.qorechain.io/faucet (owner sign-in, 100 QOR/24 h).
+- 2026-11-30: Contract v2 (d83c9c8): the KEM registry, every action signature-authorized with an explicit actor, no possessionProven requirement, stricter guards. Director re-ran: **70/70**. Dispatched in parallel: (a) audit (critical-bug + audit skills, contracts/AUDIT.md); (b) deploy tooling in scripts/ (keygen → owner funds → setup-account → deploy → deployments/diana.json); (c) web app in web/ (crypto lib with vitest round trip, keys/new/poll pages, seal design). Reshare = one multi-recipient QoreSeal envelope per keyholder (the 64 KB cap allows ~1,800 ballots).
