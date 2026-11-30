@@ -55,8 +55,9 @@ The owner:
 - Approved making the repo public.
 - Approved creating and funding the relayer and putting its key in Vercel. The permission classifier had blocked both until then.
 - Ran the browser UAT with a real QoreX account, found the coin-118 problem, and retried after the fix. The key-registration step passed (tx `0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`).
-- Holds the remaining steps: the full browser poll and the video.
+- Ran the full browser poll with two QoreX accounts, one step at a time: register keys, create, vote and re-vote, share, count, Finalized `[0,2,0]` ([proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md)).
+- Records the demo video.
 
 ## Status
 
-The full browser poll UAT is in progress. This file will not claim more than `director.md` and `proofs/E2E.md` show.
+The browser UAT passed (poll 2, Finalized from two QoreX accounts). The demo video is being recorded. This file will not claim more than `director.md`, `proofs/E2E.md` and `proofs/BROWSER_UAT.md` show.

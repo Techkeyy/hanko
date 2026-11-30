@@ -7,7 +7,7 @@
 - Final `getResult(1)`: finalized=true, totals=[1,1,1], spoiled=0, status=Finalized
 - Expected: V0 option 0, V1 option 2, V2 re-voted option 1 (latest counts) gives [1,1,1], spoiled 0. Actual matches.
 - Relayer spend: outflow 7.603997 QOR, of which 5.76 QOR sits in the actor accounts; **net burned in fees 1.843997 QOR**.
-- Every action is authorised by the actor's ML-DSA-87 signature (verified on chain by pqcVerify); one relayer account (with a Hanko-scoped EVM window) submitted all contract txs.
+- Every action is authorised by the actor's ML-DSA-87 signature (verified on chain by pqcVerify); one relayer account (with a Hanko-scoped EVM window) submitted all contract txs in this run: the deployer `0xd0E73A81…5065`. The live app's relay later uses a separate account, `0x9cCCb0F3…1c3D`, so the deployer key is never on a server.
 
 ## Transactions and checks
 

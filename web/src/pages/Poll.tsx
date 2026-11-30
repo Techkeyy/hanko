@@ -123,7 +123,7 @@ export default function PollPage() {
       </p>
       <h1>{poll.question}</h1>
       <p className="muted small num">
-        Poll #{id.toString()} · {poll.uniqueVoters.toString()} {poll.uniqueVoters === 1n ? "ballot" : "ballots"} sealed ·{" "}
+        Poll #{id.toString()} · {poll.uniqueVoters.toString()} {poll.uniqueVoters === 1n ? "voter" : "voters"} (latest ballot each, sealed) ·{" "}
         {poll.status === "Open" ? `closes ${when(poll.closesAt)}` : `closed ${when(poll.closesAt)}`}
       </p>
 

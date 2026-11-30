@@ -108,6 +108,9 @@ export function NeedWallet({ children }: { children: (actor: `0x${string}`) => R
             </button>
           )}
         </ConnectButton.Custom>
+        <div className="small muted" style={{ marginTop: 8 }}>
+          Needs the <a href="https://docs.qorechain.io/qorex/browser-extension" target="_blank" rel="noreferrer">QoreX wallet extension</a> on testnet. No wallet? See a finished poll: <a href="/p/2">poll #2</a>.
+        </div>
       </div>
     );
   }

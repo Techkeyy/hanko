@@ -98,4 +98,4 @@ A side effect: a keyholder who deletes the key cannot open older polls again. Co
 - QoreX signing is blind: it shows a 32-byte digest. The app shows what the digest binds.
 - Testnet only. Mainnet needs the PQC precompiles activated by governance.
 - Contract tests use mocked precompiles. Real `pqcVerify` was exercised by the scripted on-chain run (E2E.md). Malformed-signature behaviour of the real precompile is untested. The contract fails closed either way.
-- The full browser poll with real QoreX accounts is not yet proven. Only key registration is (tx `0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`).
+- A full browser poll with real QoreX accounts is proven ([proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), Finalized `[0,2,0]`). Both browser keyholders were accounts held by one owner, so it shows that the mechanism works, not that the keyholders were independent.

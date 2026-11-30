@@ -10,11 +10,13 @@ Hanko (判子, a Japanese seal) runs secret votes for a DAO, a committee, a jury
 
 > *"If this vote is stored in public, can someone read it in ten years?"*
 
+**Proof in 30 seconds:** poll [#2](https://hanko-gold.vercel.app/p/2) was run entirely from browsers with QoreX and [finalized on chain](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) as `[0,2,0]`, with no vote ever published. Every step was signed with ML-DSA-87 and checked by `pqcVerify`. 4 attacks were refused on chain ([E2E.md](proofs/E2E.md)). 75 contract tests and 10 web tests pass.
+
 Built for the QoreChain Build Before Q-Day fest (Encrypted Apps track), on the testnet `qorechain-diana`. Testnet only.
 
 ## Where Hanko beats the incumbent
 
-Shielded voting on Snapshot (Shutter) and MACI use classical threshold crypto. Their stored ciphertexts become readable on Q-Day, and anyone who copied them today can wait.
+Shielded voting on Snapshot ([Shutter](https://docs.shutter.network/), threshold BLS-based encryption) and [MACI](https://maci.pse.dev/) (ECDH over BabyJubJub) use classical elliptic-curve crypto. Their stored ciphertexts become readable on Q-Day, and anyone who copied them today can wait.
 
 Hanko is built the other way:
 
@@ -81,7 +83,7 @@ Levels: tests with mocked precompiles are component-level. On-chain scripted run
 | Ballot calldata and logs hold no plaintext vote | E2E.md row 5b, 4 ballot txs checked |
 | One keyholder alone cannot decrypt | E2E.md row 7c (offline assertion, no tx) |
 | A real QoreX browser key registration works end to end | Owner's browser: key generated in the page, QoreX `signArbitrary`, relay, `registerKemKey`, tx [`0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`](https://explore.qore.network/tx/0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150) |
-| **A whole poll driven from browsers with real QoreX accounts**: 2 keys, create, 3 ballots with a re-vote, 2 reshares, 2 signed counts, Finalized `[0,2,0]` | [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), [finalizing tx](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) |
+| **A whole poll driven from browsers with real QoreX accounts** (two accounts held by one owner; the third keyholder was an idle script backup): 2 keys, create, 3 ballots with a re-vote, 2 reshares, 2 signed counts, Finalized `[0,2,0]` | [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), [finalizing tx](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) |
 | The contract rules (payoff table, replay, domain separation, deadlines) | 75 forge tests, plus [contracts/AUDIT.md](contracts/AUDIT.md) |
 
 The browser run used two QoreX accounts from one owner, each acting as a keyholder and a voter. The third keyholder was a script account kept as a backup, and it did not act. Keyholders being distinct people is a deployment choice, not something the test shows.
@@ -129,7 +131,7 @@ pnpm dev
 pnpm build:relay
 ```
 
-The relay needs `HANKO_RELAYER_MNEMONIC` in the environment to send. Never commit it. CI uses Node 22; `web/package.json` lists Node 24.x.
+The relay needs `HANKO_RELAYER_MNEMONIC` in the environment to send. Never commit it. Use Node 22 or newer (CI uses 22; Vercel runs 24). pnpm may print an "Ignored build scripts" warning on install; it is harmless here. Use `--ignore-workspace` if a parent folder has a `pnpm-workspace.yaml`.
 
 ## Honest limits
 
