@@ -81,13 +81,20 @@ Levels: tests with mocked precompiles are component-level. On-chain scripted run
 | Ballot calldata and logs hold no plaintext vote | E2E.md row 5b, 4 ballot txs checked |
 | One keyholder alone cannot decrypt | E2E.md row 7c (offline assertion, no tx) |
 | A real QoreX browser key registration works end to end | Owner's browser: key generated in the page, QoreX `signArbitrary`, relay, `registerKemKey`, tx [`0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`](https://explore.qore.network/tx/0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150) |
+| **A whole poll driven from browsers with real QoreX accounts**: 2 keys, create, 3 ballots with a re-vote, 2 reshares, 2 signed counts, Finalized `[0,2,0]` | [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), [finalizing tx](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) |
 | The contract rules (payoff table, replay, domain separation, deadlines) | 75 forge tests, plus [contracts/AUDIT.md](contracts/AUDIT.md) |
 
-**Not yet proven:** a whole poll driven from browsers with real QoreX accounts (create, vote, count, finalize). That browser UAT is in progress. Only the key-registration step above is done. The on-chain poll in E2E.md was run by script with the app's crypto library.
+The browser run used two QoreX accounts from one owner, each acting as a keyholder and a voter. The third keyholder was a script account kept as a backup, and it did not act. Keyholders being distinct people is a deployment choice, not something the test shows.
 
 ## Browser walkthrough
 
-(being recorded)
+1. **Keyholder page.** Generate an ML-KEM-1024 key in the browser, download the backup, then click "Register my key" (QoreX signs once).
+2. **Create a poll.** Enter the question, the options, the deadlines, three keyholder addresses and who can vote.
+3. **Vote.** Pick an option. The ballot is sealed in the browser and QoreX signs it. You can change your vote until the poll closes.
+4. **After close, each keyholder:** clicks "Share my part", then "Count and sign" (the page shows the count before you sign).
+5. **Finalized.** Anyone sees the totals. A voter can click "Was my ballot included?". Keyholders then click "Forget my key".
+
+The full run, with every tx, is in [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md).
 
 ## The relay
 
