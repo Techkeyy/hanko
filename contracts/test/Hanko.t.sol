@@ -62,6 +62,16 @@ contract WideReturnPrecompile {
     }
 }
 
+/// A precompile that answers success with 256 bytes of 0xff garbage.
+contract GarbageLongPrecompile {
+    fallback() external {
+        assembly {
+            for { let i := 0 } lt(i, 256) { i := add(i, 32) } { mstore(i, not(0)) }
+            return(0, 256)
+        }
+    }
+}
+
 contract HankoTest is Test {
     address constant KEY_STATUS = 0x0000000000000000000000000000000000000a02;
     address constant VERIFY = 0x0000000000000000000000000000000000000a01;
@@ -145,9 +155,7 @@ contract HankoTest is Test {
     }
 
     function _pollSig(address who, address[] memory voters) internal view returns (bytes memory) {
-        return _sign(
-            who, hanko.pollDigest(who, "Fund the grant?", _options(), closesAt, WINDOW, _keyholders(), voters)
-        );
+        return _sign(who, hanko.pollDigest(who, "Fund the grant?", _options(), closesAt, WINDOW, _keyholders(), voters));
     }
 
     function _newPoll(address[] memory voters) internal returns (uint256) {
@@ -195,7 +203,9 @@ contract HankoTest is Test {
         vm.warp(closesAt);
     }
 
-    function _createRaw(address who, address[3] memory kh, uint64 closes, uint64 window, string[] memory opts) internal {
+    function _createRaw(address who, address[3] memory kh, uint64 closes, uint64 window, string[] memory opts)
+        internal
+    {
         vm.prank(relayer);
         hanko.createPoll(who, "q", opts, closes, window, kh, new address[](0), hex"01");
     }
@@ -204,8 +214,9 @@ contract HankoTest is Test {
 
     function test_signArbitraryBytes_exact() public view {
         bytes32 digest = 0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef;
-        bytes memory expected =
-            bytes("qorechain-msg-v1|qorechain-diana|0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+        bytes memory expected = bytes(
+            "qorechain-msg-v1|qorechain-diana|0x0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+        );
         assertEq(hanko.signArbitraryBytes(digest), expected);
         assertEq(expected.length, 17 + 15 + 1 + 66);
     }
@@ -324,9 +335,7 @@ contract HankoTest is Test {
         // a different voter list
         vm.prank(relayer);
         vm.expectRevert(Hanko.BadPqcSignature.selector);
-        hanko.createPoll(
-            creator, "Fund the grant?", _options(), closesAt, WINDOW, _keyholders(), new address[](0), sig
-        );
+        hanko.createPoll(creator, "Fund the grant?", _options(), closesAt, WINDOW, _keyholders(), new address[](0), sig);
         // a different question
         vm.prank(relayer);
         vm.expectRevert(Hanko.BadPqcSignature.selector);
@@ -338,9 +347,7 @@ contract HankoTest is Test {
         bytes memory sig = _pollSig(creator, new address[](0));
         vm.prank(relayer);
         vm.expectRevert(Hanko.BadPqcSignature.selector);
-        hanko.createPoll(
-            v1, "Fund the grant?", _options(), closesAt, WINDOW, _keyholders(), new address[](0), sig
-        );
+        hanko.createPoll(v1, "Fund the grant?", _options(), closesAt, WINDOW, _keyholders(), new address[](0), sig);
     }
 
     // ------------------------------------------------------------ KEM registry
@@ -556,8 +563,9 @@ contract HankoTest is Test {
         bytes[3] memory env = _envelopes(1);
         bytes memory sig = _sign(v1, hanko.ballotDigest(pollId, v1, "ct", env));
         hanko.castBallot(pollId, v1, "ct", env, sig);
+        // the digest is bound to the voter's ballot nonce, so the replay no longer matches the signature
         vm.prank(relayer);
-        vm.expectRevert(Hanko.DuplicateBallot.selector);
+        vm.expectRevert(Hanko.BadPqcSignature.selector);
         hanko.castBallot(pollId, v1, "ct", env, sig);
         assertEq(hanko.ballotCount(), 1);
     }
@@ -874,5 +882,68 @@ contract HankoTest is Test {
         hanko.status(1);
         vm.expectRevert(Hanko.UnknownPoll.selector);
         hanko.getPoll(1);
+    }
+
+    // ------------------------------------------------------------ audit regressions
+
+    /// AUD-01: a stale signed ballot held by a relayer must not roll back a later re-vote.
+    function test_audit_staleBallotCannotRollBackRevote() public {
+        uint256 pollId = _newPoll(_allowlist());
+        bytes[3] memory envA = _envelopes(1);
+        bytes[3] memory envB = _envelopes(2);
+        bytes memory sigA = _sign(v1, hanko.ballotDigest(pollId, v1, "A", envA)); // signed first, held back
+        bytes memory sigB = _sign(v1, hanko.ballotDigest(pollId, v1, "B", envB)); // the voter's revote
+        vm.prank(relayer);
+        hanko.castBallot(pollId, v1, "B", envB, sigB);
+        vm.prank(relayer);
+        vm.expectRevert(Hanko.BadPqcSignature.selector);
+        hanko.castBallot(pollId, v1, "A", envA, sigA);
+        assertEq(hanko.latestBallot(pollId, v1), 1);
+        assertEq(hanko.ballotCount(), 1);
+    }
+
+    /// AUD-02: a stale signed KEM registration must not roll back a key rotation.
+    function test_audit_staleKemRegistrationCannotRollBackRotation() public {
+        bytes memory oldKey = _kemKey(40);
+        bytes memory newKey = _kemKey(41);
+        bytes memory sigOld = _sign(k1, hanko.kemKeyDigest(k1, oldKey));
+        hanko.registerKemKey(k1, oldKey, sigOld);
+        _registerKem(k1, 41); // rotation to newKey
+        assertEq(hanko.kemKeyOf(k1), newKey);
+        vm.expectRevert(Hanko.BadPqcSignature.selector);
+        hanko.registerKemKey(k1, oldKey, sigOld); // replay of the old signature
+        assertEq(hanko.kemKeyOf(k1), newKey);
+    }
+
+    /// Boundary: exactly at closesAt ballots are refused and tallies accepted; at closesAt + window the reveal is over.
+    function test_audit_deadlineBoundariesDoNotOverlap() public {
+        uint256 pollId = _newPoll(_allowlist());
+        _cast(v1, pollId, "ct", 1);
+        vm.warp(closesAt);
+        bytes[3] memory env = _envelopes(9);
+        bytes memory sig = _sign(v2, hanko.ballotDigest(pollId, v2, "x", env));
+        vm.expectRevert(Hanko.PollClosed.selector);
+        hanko.castBallot(pollId, v2, "x", env, sig);
+        _post(k1, pollId, _totals(1, 0, 0), 0);
+        vm.warp(closesAt + WINDOW - 1);
+        _post(k2, pollId, _totals(1, 0, 0), 0); // last second still finalizes
+        assertEq(uint8(hanko.status(pollId)), uint8(Hanko.Status.Finalized));
+    }
+
+    /// A finalized result is never downgraded to CouldNotCount by time.
+    function test_audit_finalizedStaysFinalizedAfterWindow() public {
+        uint256 pollId = _closedPollWithThreeVotes();
+        _post(k1, pollId, _totals(2, 1, 0), 0);
+        _post(k2, pollId, _totals(2, 1, 0), 0);
+        vm.warp(closesAt + WINDOW + 365 days);
+        assertEq(uint8(hanko.status(pollId)), uint8(Hanko.Status.Finalized));
+    }
+
+    /// Malformed (long, garbage) pqcKeyStatus return data fails closed.
+    function test_audit_garbageKeyStatusReturnFailsClosed() public {
+        uint256 pollId = _newPoll(_allowlist());
+        vm.etch(KEY_STATUS, address(new GarbageLongPrecompile()).code);
+        vm.expectRevert();
+        hanko.castBallot(pollId, v1, "ct", _envelopes(1), hex"01");
     }
 }

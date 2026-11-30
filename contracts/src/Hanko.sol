@@ -92,6 +92,10 @@ contract Hanko {
     mapping(uint256 pollId => mapping(address keyholder => bytes32)) public tallyDigestOf;
     mapping(uint256 pollId => mapping(address keyholder => bool)) public resharedBy;
     mapping(address creator => uint256) public creatorNonce;
+    /// Signed-action counters: a signature is valid only at the nonce it was made for, so a stale signature
+    /// (a held-back ballot, an old key registration) can never roll back a newer action.
+    mapping(uint256 pollId => mapping(address voter => uint256)) public ballotNonce;
+    mapping(address account => uint256) public kemNonce;
     /// Hanko's own keyholder registry (QoreX refuses MsgRegisterKEMKey from websites).
     mapping(address account => bytes) public kemKeyOf;
     /// Per-poll copy of the 3 keyholder KEM keys at creation, so a later rotation cannot change what voters seal to.
@@ -168,6 +172,7 @@ contract Hanko {
     function registerKemKey(address account, bytes calldata kemPublicKey, bytes calldata pqSig) external {
         if (kemPublicKey.length != KEM_KEY_LENGTH) revert BadKemKeyLength();
         _requirePqSignature(account, signArbitraryBytes(kemKeyDigest(account, kemPublicKey)), pqSig);
+        ++kemNonce[account];
         kemKeyOf[account] = kemPublicKey;
         emit KemKeyRegistered(account, kemPublicKey);
     }
@@ -183,7 +188,9 @@ contract Hanko {
         address[] calldata voters,
         bytes calldata pqSig
     ) external returns (uint256 pollId) {
-        if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) revert BadOptionCount();
+        if (options.length < MIN_OPTIONS || options.length > MAX_OPTIONS) {
+            revert BadOptionCount();
+        }
         if (closesAt <= block.timestamp) revert ClosesInPast();
         if (revealWindow < MIN_REVEAL_WINDOW || revealWindow > MAX_REVEAL_WINDOW) revert BadRevealWindow();
         if (
@@ -238,6 +245,7 @@ contract Hanko {
         if (usedBallotDigest[digest]) revert DuplicateBallot();
         _requirePqSignature(voter, signArbitraryBytes(digest), pqSig);
         usedBallotDigest[digest] = true;
+        ++ballotNonce[pollId][voter];
 
         uint256 ballotId = ++ballotCount;
         ballots[ballotId] = Ballot({pollId: pollId, voter: voter, digest: digest});
@@ -322,7 +330,11 @@ contract Hanko {
         return pollKemKeys[pollId];
     }
 
-    function getResult(uint256 pollId) external view returns (bool finalized, uint256[] memory totals, uint256 spoiled) {
+    function getResult(uint256 pollId)
+        external
+        view
+        returns (bool finalized, uint256[] memory totals, uint256 spoiled)
+    {
         Poll storage p = _poll(pollId);
         return (p.finalized, p.totals, p.spoiled);
     }
@@ -334,7 +346,11 @@ contract Hanko {
     // ---- digests (what each actor signs; public so the frontend can compute and display them)
 
     function kemKeyDigest(address account, bytes calldata kemPublicKey) public view returns (bytes32) {
-        return keccak256(abi.encode("hanko-kem-v1", block.chainid, address(this), account, keccak256(kemPublicKey)));
+        return keccak256(
+            abi.encode(
+                "hanko-kem-v1", block.chainid, address(this), account, keccak256(kemPublicKey), kemNonce[account]
+            )
+        );
     }
 
     /// Binds the creator's current nonce, so a creation signature cannot be replayed.
@@ -378,15 +394,17 @@ contract Hanko {
                 keccak256(ciphertext),
                 keccak256(envelopes[0]),
                 keccak256(envelopes[1]),
-                keccak256(envelopes[2])
+                keccak256(envelopes[2]),
+                ballotNonce[pollId][voter]
             )
         );
     }
 
     function reshareDigest(uint256 pollId, address keyholder, bytes calldata payload) public view returns (bytes32) {
-        return keccak256(
-            abi.encode("hanko-reshare-v1", block.chainid, address(this), pollId, keyholder, keccak256(payload))
-        );
+        return
+            keccak256(
+                abi.encode("hanko-reshare-v1", block.chainid, address(this), pollId, keyholder, keccak256(payload))
+            );
     }
 
     /// What a keyholder signs: binds the keyholder, the poll and the counts.
@@ -395,13 +413,15 @@ contract Hanko {
         view
         returns (bytes32)
     {
-        return keccak256(
-            abi.encode("hanko-tally-v1", block.chainid, address(this), pollId, keyholder, totals, spoiled)
-        );
+        return keccak256(abi.encode("hanko-tally-v1", block.chainid, address(this), pollId, keyholder, totals, spoiled));
     }
 
     /// Keyholder-independent hash of the counts; two keyholders posting the same value finalize the poll.
-    function tallyContentHash(uint256 pollId, uint256[] calldata totals, uint256 spoiled) public view returns (bytes32) {
+    function tallyContentHash(uint256 pollId, uint256[] calldata totals, uint256 spoiled)
+        public
+        view
+        returns (bytes32)
+    {
         return keccak256(abi.encode("hanko-tally-content-v1", block.chainid, address(this), pollId, totals, spoiled));
     }
 
@@ -448,7 +468,8 @@ contract Hanko {
     /// every action supplies, verified against this key over a digest that binds the actor, the chain id and
     /// this contract.
     function _pqKey(address account) internal view returns (bytes memory pubkey) {
-        (bool ok, bytes memory ret) = PQC_KEY_STATUS.staticcall(abi.encodeWithSignature("pqcKeyStatus(address)", account));
+        (bool ok, bytes memory ret) =
+            PQC_KEY_STATUS.staticcall(abi.encodeWithSignature("pqcKeyStatus(address)", account));
         if (!ok || ret.length < 160) revert PrecompileUnavailable();
         bool registered;
         (registered,, pubkey,) = abi.decode(ret, (bool, uint8, bytes, bool));
