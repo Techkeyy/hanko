@@ -1,8 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Address } from "viem";
 import { useActor } from "../lib/actor";
-import { Details, NeedWallet, RelayNote, RpcDown, Stamp, TxFlow } from "../components/ui";
+import { useReveal } from "../components/motion";
+import { SealRound } from "../components/Seal";
+import { StatusSeal } from "../components/Status";
+import { Details, NeedWallet, RelayNote, RpcDown, TxFlow } from "../components/ui";
 import { CHAIN_ID, HANKO_ADDRESS } from "../config";
 import {
   buildResharePayload,
@@ -118,26 +121,34 @@ export default function PollPage() {
           <button className="btn small" onClick={() => void navigator.clipboard?.writeText(link)}>Copy</button>
         </div>
       )}
-      <p>
-        <span className={"status " + (poll.status === "Open" ? "open" : poll.status === "Finalized" ? "final" : "")}>{label(poll.status)}</span>
-      </p>
-      <h1>{poll.question}</h1>
-      <p className="muted small num">
-        Poll #{id.toString()} · {poll.uniqueVoters.toString()} {poll.uniqueVoters === 1n ? "voter" : "voters"} (latest ballot each, sealed) ·{" "}
-        {poll.status === "Open" ? `closes ${when(poll.closesAt)}` : `closed ${when(poll.closesAt)}`}
-      </p>
-
-      {poll.status === "Open" && <Vote ctx={ctx} poll={poll} id={id} onDone={refresh} />}
-      {(poll.status === "Counting" || poll.status === "Disputed") && <Counting ctx={ctx} poll={poll} id={id} onDone={refresh} />}
-      {poll.status === "Finalized" && <Results poll={poll} id={id} />}
-      {poll.status === "CouldNotCount" && (
-        <div className="card">
-          <h3>This poll could not be counted</h3>
-          <p>
-            The keyholders did not post matching totals in time. Nobody can open these votes now, so they stay sealed forever. No result was published.
-          </p>
+      <article className="sheet ballot">
+        {poll.status === "Finalized" && (
+          <div className="final-seal stamp-in">
+            <SealRound size={104} label="Final" title="Final" />
+          </div>
+        )}
+        <div className="sheet-head">
+          <StatusSeal status={poll.status} />
+          <span className="num">Poll No. {id.toString()}</span>
         </div>
-      )}
+        <h1>{poll.question}</h1>
+        <p className="meta num">
+          Poll #{id.toString()} · {poll.uniqueVoters.toString()} {poll.uniqueVoters === 1n ? "voter" : "voters"} (latest ballot each, sealed) ·{" "}
+          {poll.status === "Open" ? `closes ${when(poll.closesAt)}` : `closed ${when(poll.closesAt)}`}
+        </p>
+
+        {poll.status === "Open" && <Vote ctx={ctx} poll={poll} id={id} onDone={refresh} />}
+        {(poll.status === "Counting" || poll.status === "Disputed") && <Counting ctx={ctx} poll={poll} id={id} onDone={refresh} />}
+        {poll.status === "Finalized" && <Results poll={poll} id={id} />}
+        {poll.status === "CouldNotCount" && (
+          <div className="sec">
+            <h3>This poll could not be counted</h3>
+            <p>
+              The keyholders did not post matching totals in time. Nobody can open these votes now, so they stay sealed forever. No result was published.
+            </p>
+          </div>
+        )}
+      </article>
 
       <Details>
         <p className="mono">contract {HANKO_ADDRESS}</p>
@@ -156,7 +167,6 @@ export default function PollPage() {
   );
 }
 
-const label = (s: StatusName) => (s === "CouldNotCount" ? "Could not count" : s === "Counting" ? "Counting" : s);
 function when(ts: number) {
   const d = ts * 1000 - Date.now();
   const m = Math.round(Math.abs(d) / 60000);
@@ -203,12 +213,14 @@ function VoteForm({ ctx, poll, id, account, onDone }: { ctx: PollCtx; poll: Poll
 
   if (sealed && act.phase === "done") {
     return (
-      <div className="card sealed" role="status">
-        <Stamp size={72} press />
+      <div className="sealed" role="status">
+        <div className="stamp-in">
+          <SealRound size={96} />
+        </div>
         <div>
           <h2 style={{ marginBottom: 4 }}>Your vote is sealed</h2>
           <p className="muted" style={{ margin: 0 }}>
-            Nobody can read it, not even us. You can change your vote until the poll closes.
+            Sealed and counted as your latest vote. Nobody can read it, not even us. You can change your vote until the poll closes.
           </p>
           <button className="btn small" style={{ marginTop: 10 }} onClick={() => { setSealed(false); setPick(null); act.reset(); }}>
             Change my vote
@@ -219,13 +231,15 @@ function VoteForm({ ctx, poll, id, account, onDone }: { ctx: PollCtx; poll: Poll
   }
 
   return (
-    <div className="card">
+    <div className="sec">
       {prior > 0n && <div className="note ok">You voted. You can change your vote until the poll closes.</div>}
       <h3>{prior > 0n ? "Change your vote" : "Your vote"}</h3>
       <div className="opts" role="radiogroup">
         {poll.options.map((o, i) => (
           <label key={i} className={"opt" + (pick === i ? " sel" : "")}>
-            <input type="radio" name="opt" checked={pick === i} onChange={() => setPick(i)} /> {o}
+            <input type="radio" name="opt" checked={pick === i} onChange={() => setPick(i)} />
+            <span className="mark" aria-hidden="true">判</span>
+            <span className="txt">{o}</span>
           </label>
         ))}
       </div>
@@ -257,7 +271,7 @@ function Counting({ ctx, poll, id, onDone }: { ctx: PollCtx; poll: PollData; id:
           Two keyholders posted different counts. The contract is waiting for the third to post. A result needs two matching counts.
         </div>
       )}
-      <div className="card">
+      <div className="sec">
         <h3>Keyholders</h3>
         <ul className="plain">
           {poll.keyholders.map((k, i) => (
@@ -283,7 +297,7 @@ function Counting({ ctx, poll, id, onDone }: { ctx: PollCtx; poll: PollData; id:
       {idx >= 0 ? (
         <KeyholderPanel ctx={ctx} poll={poll} id={id} idx={idx} account={address as Address} onDone={onDone} />
       ) : (
-        <p className="muted">Results are hidden until the keyholders count. This page updates by itself.</p>
+        <p className="muted sec">Results are hidden until the keyholders count. This page updates by itself.</p>
       )}
     </>
   );
@@ -395,12 +409,16 @@ function KeyholderPanel({ ctx, poll, id, idx, account, onDone }: { ctx: PollCtx;
   const sumOk = preview ? BigInt(sum) === poll.uniqueVoters : true;
 
   return (
-    <div className="card">
+    <div className="sec">
       <h3>You are a keyholder</h3>
       {problem && <div className="note err">{problem}</div>}
       <p className="small muted">{ballots ? `${ballots.length} ballot records loaded.` : "Loading ballots…"}</p>
 
-      <h3 style={{ marginTop: 12 }}>Step 1. Share my part</h3>
+      <ol className="rite" style={{ marginTop: 20 }}>
+      <li className={"rite-step " + (poll.reshared[idx] ? "done" : "active")}>
+      <span className="rn" aria-hidden="true">{poll.reshared[idx] ? "✓" : "1"}</span>
+      <div>
+      <h3>Step 1. Share my part</h3>
       {poll.reshared[idx] ? (
         <p className="chk">Done ✓</p>
       ) : (
@@ -411,8 +429,13 @@ function KeyholderPanel({ ctx, poll, id, idx, account, onDone }: { ctx: PollCtx;
           <TxFlow phase={a1.phase} error={a1.error} relayDown={a1.relayDown} onRetry={share} />
         </>
       )}
+      </div>
+      </li>
 
-      <h3 style={{ marginTop: 22 }}>Step 2. Count and sign</h3>
+      <li className={"rite-step " + (poll.tallied[idx] ? "done" : poll.reshared[idx] ? "active" : "locked")}>
+      <span className="rn" aria-hidden="true">{poll.tallied[idx] ? "✓" : "2"}</span>
+      <div>
+      <h3>Step 2. Count and sign</h3>
       {poll.tallied[idx] ? (
         <p className="chk">You signed your count ✓</p>
       ) : !preview ? (
@@ -432,6 +455,9 @@ function KeyholderPanel({ ctx, poll, id, idx, account, onDone }: { ctx: PollCtx;
           <TxFlow phase={a2.phase} error={a2.error} relayDown={a2.relayDown} onRetry={tally} />
         </>
       )}
+      </div>
+      </li>
+      </ol>
     </div>
   );
 }
@@ -447,22 +473,29 @@ function Results({ poll, id }: { poll: PollData; id: bigint }) {
       .catch(() => setDown(true));
   }, [id]);
   if (down) return <RpcDown />;
-  if (!res) return <p className="muted">Loading result…</p>;
+  if (!res) return <p className="muted sec">Loading result…</p>;
   const total = res.totals.reduce((a, b) => a + b, 0n);
   const max = res.totals.reduce((a, b) => (b > a ? b : a), 0n);
+  return <ResultBody poll={poll} id={id} res={res} total={total} max={max} />;
+}
+
+function ResultBody({ poll, id, res, total, max }: { poll: PollData; id: bigint; res: { totals: bigint[]; spoiled: bigint }; total: bigint; max: bigint }) {
+  const [ref, shown] = useReveal<HTMLDivElement>();
   return (
-    <div className="card">
+    <div className="sec">
       <h2>Result</h2>
+      <div className={"bars" + (shown ? " in" : "")} ref={ref}>
       {poll.options.map((o, i) => {
         const v = res.totals[i] ?? 0n;
         const pct = total > 0n ? Number((v * 1000n) / total) / 10 : 0;
         return (
           <div key={i} className={"bar" + (v === max && max > 0n ? " win" : "")}>
             <div className="lbl"><span>{o}</span><span className="num">{v.toString()} · {pct}%</span></div>
-            <div className="track"><div className="fill" style={{ width: `${pct}%` }} /></div>
+            <div className="track"><div className="fill" style={{ "--w": pct / 100 } as CSSProperties} /></div>
           </div>
         );
       })}
+      </div>
       {res.spoiled > 0n && <p className="small muted num">{res.spoiled.toString()} unreadable {res.spoiled === 1n ? "ballot" : "ballots"} (spoiled).</p>}
       <p style={{ marginTop: 16 }}><b>Individual votes were never published.</b></p>
       <NeedWallet>{(account) => <Included id={id} account={account} poll={poll} res={res} />}</NeedWallet>
@@ -481,16 +514,18 @@ function Included({ id, account, poll, res }: { id: bigint; account: Address; po
   return (
     <div style={{ marginTop: 12 }}>
       <button className="btn" onClick={check}>Was my ballot included?</button>
+      <div aria-live="polite">
       {asked && ballot !== null && (
         ballot === 0n ? (
           <p className="note">This account did not cast a ballot in this poll.</p>
         ) : (
-          <p className="note ok">
+          <p className="receipt">
             <span className="chk">✓</span> Your latest ballot (#{ballot.toString()}) is the one counted. The chain checked that the published totals cover every voter:
             <span className="num"> {sum.toString()} counted = {poll.uniqueVoters.toString()} voters</span>.
           </p>
         )
       )}
+      </div>
     </div>
   );
 }

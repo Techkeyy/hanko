@@ -90,79 +90,96 @@ function Form({ account }: { account: Address }) {
 
   return (
     <>
+      <p className="kicker">A new sealed poll</p>
       <h1>Create a poll</h1>
-      <div className="card">
-        <label className="f" htmlFor="q">Question</label>
-        <input id="q" type="text" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} placeholder="Which proposal should we fund?" />
+      <p className="muted" style={{ fontSize: "1.125rem", maxWidth: "38em" }}>
+        Draft the question, name three keyholders, and open it. Voters seal their ballots in the browser.
+      </p>
 
-        <label className="f">Options (2 to 10)</label>
-        {options.map((o, i) => (
-          <div className="row" key={i} style={{ marginBottom: 8, flexWrap: "nowrap" }}>
-            <input type="text" aria-label={`Option ${i + 1}`} value={o} maxLength={100} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`Option ${i + 1}`} />
-            {options.length > 2 && (
-              <button className="btn small" aria-label="Remove option" onClick={() => setOptions(options.filter((_, j) => j !== i))}>
-                Remove
-              </button>
-            )}
-          </div>
-        ))}
-        {options.length < 10 && (
-          <button className="btn small" onClick={() => setOptions([...options, ""])}>
-            Add option
-          </button>
-        )}
+      <div className="sheet ballot" style={{ paddingTop: 36 }}>
+        <label className="f" htmlFor="q" style={{ marginTop: 0 }}>Question</label>
+        <input id="q" type="text" className="q-input" value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={200} placeholder="Which proposal should we fund?" />
 
-        <div className="row" style={{ marginTop: 6, alignItems: "flex-start" }}>
-          <div style={{ flex: 1, minWidth: 180 }}>
-            <label className="f" htmlFor="c">Voting closes in</label>
-            <select id="c" value={closeS} onChange={(e) => setCloseS(+e.target.value)}>
-              {CLOSE.map((c) => <option key={c.s} value={c.s}>{c.label}</option>)}
-            </select>
-          </div>
-          <div style={{ flex: 1, minWidth: 180 }}>
-            <label className="f" htmlFor="r">Keyholders then have</label>
-            <select id="r" value={revealS} onChange={(e) => setRevealS(+e.target.value)}>
-              {REVEAL.map((c) => <option key={c.s} value={c.s}>{c.label}</option>)}
-            </select>
+        <div className="doc-sec">
+          <h3>Options (2 to 10)</h3>
+          {options.map((o, i) => (
+            <div className="opt-row" key={i}>
+              <span className="no num" aria-hidden="true">{i + 1}</span>
+              <input type="text" aria-label={`Option ${i + 1}`} value={o} maxLength={100} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`Option ${i + 1}`} />
+              {options.length > 2 && (
+                <button className="btn small" aria-label="Remove option" onClick={() => setOptions(options.filter((_, j) => j !== i))}>
+                  Remove
+                </button>
+              )}
+            </div>
+          ))}
+          {options.length < 10 && (
+            <button className="btn small" onClick={() => setOptions([...options, ""])}>
+              Add option
+            </button>
+          )}
+        </div>
+
+        <div className="doc-sec">
+          <h3>Deadlines</h3>
+          <div className="cols2">
+            <div>
+              <label className="f" htmlFor="c" style={{ marginTop: 8 }}>Voting closes in</label>
+              <select id="c" value={closeS} onChange={(e) => setCloseS(+e.target.value)}>
+                {CLOSE.map((c) => <option key={c.s} value={c.s}>{c.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="f" htmlFor="r" style={{ marginTop: 8 }}>Keyholders then have</label>
+              <select id="r" value={revealS} onChange={(e) => setRevealS(+e.target.value)}>
+                {REVEAL.map((c) => <option key={c.s} value={c.s}>{c.label}</option>)}
+              </select>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="card">
-        <h3>Three keyholders</h3>
-        <p className="muted small">They count the votes; two of three must agree. Each must have set up their key on the Keyholder page first.</p>
-        {khs.map((k, i) => (
-          <div key={i}>
-            <label className="f" htmlFor={`k${i}`}>Keyholder {i + 1} address</label>
-            <input id={`k${i}`} type="text" className="mono" value={k} placeholder="0x…" onChange={(e) => setKhs(khs.map((x, j) => (j === i ? e.target.value : x)))} />
-            <div className="small">{mark(checks[i])}</div>
-          </div>
-        ))}
-        {!distinct && khs.every((k) => k.trim()) && <p className="bad small">The three addresses must be different.</p>}
-      </div>
+        <div className="doc-sec">
+          <h3>Three keyholders</h3>
+          <p className="muted small">They count the votes; two of three must agree. Each must have set up their key on the Keyholder page first.</p>
+          {khs.map((k, i) => (
+            <div key={i} className="kh-row">
+              <label className="f" htmlFor={`k${i}`} style={{ marginTop: 8 }}>Keyholder {i + 1} address</label>
+              <input id={`k${i}`} type="text" className="mono" value={k} placeholder="0x…" onChange={(e) => setKhs(khs.map((x, j) => (j === i ? e.target.value : x)))} />
+              <div className="kh-state" aria-live="polite">{mark(checks[i])}</div>
+            </div>
+          ))}
+          {!distinct && khs.every((k) => k.trim()) && <p className="bad small">The three addresses must be different.</p>}
+        </div>
 
-      <div className="card">
-        <h3>Who can vote</h3>
-        <label className="opt" style={{ marginBottom: 8 }}>
-          <input type="radio" name="v" checked={anyone} onChange={() => setAnyone(true)} /> Anyone with a QoreX post-quantum key
-        </label>
-        <label className="opt">
-          <input type="radio" name="v" checked={!anyone} onChange={() => setAnyone(false)} /> Only these addresses
-        </label>
-        {!anyone && (
-          <>
-            <textarea className="mono" aria-label="Voter addresses" placeholder="One address per line" value={voterText} onChange={(e) => setVoterText(e.target.value)} />
-            <div className="small">{voters.length} address(es) {voters.length > 0 && !votersOk && <span className="bad">some are not valid</span>}</div>
-          </>
-        )}
-      </div>
+        <div className="doc-sec">
+          <h3>Who can vote</h3>
+          <label className={"opt plain" + (anyone ? " sel" : "")} style={{ marginBottom: 10 }}>
+            <input type="radio" name="v" checked={anyone} onChange={() => setAnyone(true)} />
+            <span className="mark" aria-hidden="true" />
+            <span className="txt">Anyone with a QoreX post-quantum key</span>
+          </label>
+          <label className={"opt plain" + (!anyone ? " sel" : "")}>
+            <input type="radio" name="v" checked={!anyone} onChange={() => setAnyone(false)} />
+            <span className="mark" aria-hidden="true" />
+            <span className="txt">Only these addresses</span>
+          </label>
+          {!anyone && (
+            <>
+              <textarea className="mono" style={{ marginTop: 12 }} aria-label="Voter addresses" placeholder="One address per line" value={voterText} onChange={(e) => setVoterText(e.target.value)} />
+              <div className="small">{voters.length} address(es) {voters.length > 0 && !votersOk && <span className="bad">some are not valid</span>}</div>
+            </>
+          )}
+        </div>
 
-      <RelayNote />
-      <button className="btn primary" disabled={!valid || act.busy} onClick={create}>
-        Create poll
-      </button>
-      {!HANKO_ADDRESS && <p className="small muted">Available once Hanko is deployed.</p>}
-      <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={create} />
+        <div className="doc-sec">
+          <RelayNote />
+          <button className="btn primary big" disabled={!valid || act.busy} onClick={create}>
+            Seal and open the poll
+          </button>
+          {!HANKO_ADDRESS && <p className="small muted">Available once Hanko is deployed.</p>}
+          <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={create} />
+        </div>
+      </div>
     </>
   );
 }

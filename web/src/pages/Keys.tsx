@@ -1,6 +1,7 @@
 import { generateSealKeys, toHex, type SealKeyPair } from "@qorechain/qoreseal";
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
+import { SealRound } from "../components/Seal";
 import { Details, NeedWallet, RelayNote, RpcDown, TxFlow } from "../components/ui";
 import { HANKO_ADDRESS } from "../config";
 import { isRpcDown, read } from "../lib/chain";
@@ -83,16 +84,22 @@ function KeysFor({ account }: { account: Address }) {
       await refresh();
     });
 
+  const showRite = !!HANKO_ADDRESS && !matches;
+  const s1 = !!local ? "done" : "active";
+  const s2 = !local ? "locked" : backedUp ? "done" : "active";
+  const s3 = !local || !backedUp ? "locked" : "active";
+
   return (
     <>
+      <p className="kicker">The keyholder rite</p>
       <h1>Become a keyholder</h1>
-      <p className="lead muted">
+      <p className="muted" style={{ fontSize: "1.125rem", maxWidth: "38em" }}>
         Keyholders count the votes. You make a private key in this browser and publish only its public half. Two of three keyholders must agree on the
         count.
       </p>
       {down && <RpcDown />}
 
-      <div className="card">
+      <div className="panel" aria-live="polite">
         <h3>Your status</h3>
         {!HANKO_ADDRESS ? (
           <p className="muted">Not available until Hanko is deployed.</p>
@@ -100,48 +107,84 @@ function KeysFor({ account }: { account: Address }) {
           <p className="muted">Checking the chain…</p>
         ) : (
           <>
-            <p>
-              On chain: {registered ? <span className="chk">Registered ✓</span> : <span className="muted">Not registered</span>}
-              <br />
-              In this browser: {local ? <span className="chk">Key present ✓</span> : <span className="muted">No key</span>}
-              {registered && local && !matches && <span className="bad"> (differs from the registered key)</span>}
+            <p className="status-line">
+              <SealDot on={registered} />
+              <span>
+                On chain: {registered ? <span className="chk">Registered ✓</span> : <span className="muted">Not registered</span>}
+              </span>
             </p>
-            {matches && <div className="note ok">You are ready. Share your address with poll creators: <span className="mono">{account}</span></div>}
+            <p className="status-line">
+              <SealDot on={!!local} />
+              <span>
+                In this browser: {local ? <span className="chk">Key present ✓</span> : <span className="muted">No key</span>}
+                {registered && local && !matches && <span className="bad"> (differs from the registered key)</span>}
+              </span>
+            </p>
+            {matches && (
+              <div className="note ok" style={{ display: "flex", gap: 16, alignItems: "center" }}>
+                <SealRound size={56} />
+                <span>
+                  You are ready. Share your address with poll creators: <span className="mono">{account}</span>
+                </span>
+              </div>
+            )}
           </>
         )}
       </div>
 
-      {HANKO_ADDRESS && !matches && (
-        <div className="card">
-          {!local ? (
-            <>
-              <h3>Step 1. Make your key</h3>
-              <p className="muted">Created here, never sent anywhere. You will be asked to save a backup file.</p>
-              <button className="btn primary" onClick={generate}>
-                Generate my key
-              </button>
-            </>
-          ) : (
-            <>
-              <h3>Step 1. Save a backup</h3>
-              <p className="muted">If you lose this browser's data you lose the key. Save the file somewhere private. It is your secret.</p>
-              <button className="btn" onClick={backup}>
-                {backedUp ? "Download again" : "Download backup"}
-              </button>
-              <h3 style={{ marginTop: 22 }}>Step 2. Register it</h3>
-              <p className="muted">QoreX will ask you to sign once, then send one transaction.</p>
-              <RelayNote />
-              <button className="btn primary" disabled={!backedUp || act.busy} onClick={register}>
-                Register my key
-              </button>
-              {!backedUp && <p className="small muted">Download the backup first to unlock this.</p>}
-              <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={register} />
-            </>
-          )}
+      {showRite && (
+        <div className="panel">
+          <ol className="rite">
+            <li className={"rite-step " + s1}>
+              <span className="rn" aria-hidden="true">{s1 === "done" ? "✓" : "1"}</span>
+              <div>
+                <h3>Step 1. Make your key</h3>
+                {!local ? (
+                  <>
+                    <p className="muted">Created here, never sent anywhere. You will be asked to save a backup file.</p>
+                    <button className="btn primary" onClick={generate}>
+                      Generate my key
+                    </button>
+                  </>
+                ) : (
+                  <p className="chk">Key made in this browser ✓</p>
+                )}
+              </div>
+            </li>
+            <li className={"rite-step " + s2}>
+              <span className="rn" aria-hidden="true">{s2 === "done" ? "✓" : "2"}</span>
+              <div>
+                <h3>Step 2. Save a backup</h3>
+                <p className="muted">If you lose this browser's data you lose the key. Save the file somewhere private. It is your secret.</p>
+                {local && (
+                  <button className="btn" onClick={backup}>
+                    {backedUp ? "Download again" : "Download backup"}
+                  </button>
+                )}
+              </div>
+            </li>
+            <li className={"rite-step " + s3}>
+              <span className="rn" aria-hidden="true">3</span>
+              <div>
+                <h3>Step 3. Register it</h3>
+                <p className="muted">QoreX will ask you to sign once, then send one transaction.</p>
+                <RelayNote />
+                {local && (
+                  <>
+                    <button className="btn primary" disabled={!backedUp || act.busy} onClick={register}>
+                      Register my key
+                    </button>
+                    {!backedUp && <p className="small muted" style={{ marginTop: 10 }}>Download the backup first to unlock this.</p>}
+                    <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={register} />
+                  </>
+                )}
+              </div>
+            </li>
+          </ol>
         </div>
       )}
 
-      <div className="card flat">
+      <div className="panel flat">
         <div className="row">
           <label className="btn small">
             Restore from backup
@@ -163,5 +206,21 @@ function KeysFor({ account }: { account: Address }) {
         </p>
       </Details>
     </>
+  );
+}
+
+/** A small seal mark: filled vermilion when the thing is done, a dashed ring when not. */
+function SealDot({ on }: { on: boolean }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true">
+      {on ? (
+        <>
+          <circle cx="11" cy="11" r="10" style={{ fill: "var(--seal-btn)" }} />
+          <path d="M6.5 11.5 l3 3 l6 -7" fill="none" stroke="#fff8ea" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <circle cx="11" cy="11" r="9" fill="none" stroke="#8d8472" strokeWidth="1.5" strokeDasharray="3 3" />
+      )}
+    </svg>
   );
 }

@@ -1,17 +1,17 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useAccount } from "wagmi";
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import { HANKO_ADDRESS } from "../config";
 import { useActor } from "../lib/actor";
 import { lastActor, sendMyselfNext, type Phase } from "../lib/submit";
 
 export function Stamp({ size = 40, press = false }: { size?: number; press?: boolean }) {
   return (
-    <svg className={"stamp-mark" + (press ? " press" : "")} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Hanko seal">
-      <rect x="4" y="4" width="56" height="56" rx="10" fill="#C8381E" />
-      <rect x="9" y="9" width="46" height="46" rx="6" fill="none" stroke="#F6F0E4" strokeWidth="1.5" opacity=".7" />
-      <text x="32" y="46" textAnchor="middle" fontFamily="'Noto Serif JP','Yu Mincho',serif" fontWeight="700" fontSize="36" fill="#F6F0E4">
+    <svg className={"stamp-mark" + (press ? " stamp-in" : "")} width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Hanko seal">
+      <rect x="4" y="4" width="56" height="56" rx="6" fill="#D2412A" />
+      <rect x="9" y="9" width="46" height="46" rx="3" fill="none" stroke="#FFF8EA" strokeWidth="1.5" opacity=".7" />
+      <text x="32" y="46" textAnchor="middle" fontFamily="'Noto Serif JP','Yu Mincho',serif" fontWeight="700" fontSize="36" fill="#FFF8EA">
         判
       </text>
     </svg>
@@ -19,24 +19,36 @@ export function Stamp({ size = 40, press = false }: { size?: number; press?: boo
 }
 
 export function Header() {
+  const [solid, setSolid] = useState(false);
+  useEffect(() => {
+    const on = () => setSolid(window.scrollY > 24);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
   return (
-    <header className="top">
-      <Link to="/" className="brand">
-        <Stamp size={34} />
-        <span>Hanko</span>
-      </Link>
-      <nav className="links">
-        <Link to="/keys" className="hide-s">
-          Keyholder
+    <header className={"top" + (solid ? " solid" : "")}>
+      <div className="top-in">
+        <Link to="/" className="brand">
+          <Stamp size={34} />
+          <span>Hanko</span>
         </Link>
-        <ConnectButton.Custom>
-          {({ account, openConnectModal, openAccountModal, mounted }) => (
-            <button className="btn small" onClick={account ? openAccountModal : openConnectModal} disabled={!mounted}>
-              {account ? account.displayName : "Connect QoreX"}
-            </button>
-          )}
-        </ConnectButton.Custom>
-      </nav>
+        <nav className="links" aria-label="Main">
+          <NavLink to="/new" className="nav hide-xs">
+            Vote
+          </NavLink>
+          <NavLink to="/keys" className="nav">
+            Keyholder
+          </NavLink>
+          <ConnectButton.Custom>
+            {({ account, openConnectModal, openAccountModal, mounted }) => (
+              <button className="btn small" onClick={account ? openAccountModal : openConnectModal} disabled={!mounted}>
+                {account ? account.displayName : "Connect QoreX"}
+              </button>
+            )}
+          </ConnectButton.Custom>
+        </nav>
+      </div>
     </header>
   );
 }
@@ -99,17 +111,22 @@ export function NeedWallet({ children }: { children: (actor: `0x${string}`) => R
   const { actor, error, connected } = useActor();
   if (!connected) {
     return (
-      <div className="note">
-        Connect QoreX to continue.{" "}
-        <ConnectButton.Custom>
-          {({ openConnectModal }) => (
-            <button className="btn small primary" onClick={openConnectModal}>
-              Connect QoreX
-            </button>
-          )}
-        </ConnectButton.Custom>
-        <div className="small muted" style={{ marginTop: 8 }}>
-          Needs the <a href="https://docs.qorechain.io/qorex/browser-extension" target="_blank" rel="noreferrer">QoreX wallet extension</a> on testnet. No wallet? See a finished poll: <a href="/p/2">poll #2</a>.
+      <div className="gate">
+        <Stamp size={44} />
+        <div>
+          <div className="gate-main">
+            <b>Connect QoreX to continue.</b>
+            <ConnectButton.Custom>
+              {({ openConnectModal }) => (
+                <button className="btn small primary" onClick={openConnectModal}>
+                  Connect QoreX
+                </button>
+              )}
+            </ConnectButton.Custom>
+          </div>
+          <div className="small muted" style={{ marginTop: 10 }}>
+            Needs the <a href="https://docs.qorechain.io/qorex/browser-extension" target="_blank" rel="noreferrer">QoreX wallet extension</a> on testnet. {typeof window !== "undefined" && window.location.pathname !== "/p/2" && <>No wallet? See a finished poll: <Link to="/p/2">poll #2</Link>.</>}
+          </div>
         </div>
       </div>
     );
@@ -164,4 +181,13 @@ export function TxFlow({ phase, error, onRetry, relayDown }: { phase: Phase; err
 export function useToggle(initial = false) {
   const [v, set] = useState(initial);
   return [v, () => set((x) => !x), set] as const;
+}
+
+export function AppFooter() {
+  return (
+    <footer className="app-foot">
+      Hanko is a testnet project on QoreChain. <Link to="/">Home</Link> · <a href="https://github.com/Techkeyy/hanko" target="_blank" rel="noreferrer">GitHub</a> ·{" "}
+      <a href="https://github.com/Techkeyy/hanko/blob/main/THREAT_MODEL.md" target="_blank" rel="noreferrer">Threat model</a>
+    </footer>
+  );
 }
