@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { isAddress, parseEventLogs, type Address } from "viem";
 import { hankoAbi } from "../abi";
-import { NeedWallet, TxFlow } from "../components/ui";
+import { NeedWallet, RelayNote, TxFlow } from "../components/ui";
 import { HANKO_ADDRESS } from "../config";
 import { publicClient, read } from "../lib/chain";
 import { signDigest } from "../lib/qorex";
@@ -157,11 +157,12 @@ function Form({ account }: { account: Address }) {
         )}
       </div>
 
+      <RelayNote />
       <button className="btn primary" disabled={!valid || act.busy} onClick={create}>
         Create poll
       </button>
       {!HANKO_ADDRESS && <p className="small muted">Available once Hanko is deployed.</p>}
-      <TxFlow phase={act.phase} error={act.error} onRetry={create} />
+      <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={create} />
     </>
   );
 }

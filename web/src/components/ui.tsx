@@ -1,9 +1,10 @@
 import { ConnectButton } from "@rainbow-me/rainbowkit";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import { useAccount } from "wagmi";
+import { Link } from "react-router-dom";
 import { HANKO_ADDRESS } from "../config";
-import type { Phase } from "../lib/submit";
+import { useActor } from "../lib/actor";
+import { lastActor, sendMyselfNext, type Phase } from "../lib/submit";
 
 export function Stamp({ size = 40, press = false }: { size?: number; press?: boolean }) {
   return (
@@ -40,6 +41,32 @@ export function Header() {
   );
 }
 
+/** Which identity votes: the native QoreX account and its derived 0x address. */
+export function Identity() {
+  const { actor, error } = useActor();
+  if (!actor && !error) return null;
+  return (
+    <Details title="Your identity">
+      {actor ? (
+        <p>
+          You act as <span className="mono">{actor.evm}</span> (QoreX account <span className="mono">{actor.qor1}</span>). Votes and keys are tied to this
+          identity, not to the wallet address shown in the connect button.
+        </p>
+      ) : (
+        <p className="bad">{error}</p>
+      )}
+    </Details>
+  );
+}
+
+export function RelayNote() {
+  return (
+    <p className="small muted">
+      Hanko's relay submits your signed action and pays the gas. It can't change it: the chain checks your post-quantum signature.
+    </p>
+  );
+}
+
 export function NotDeployed() {
   if (HANKO_ADDRESS) return null;
   return (
@@ -67,10 +94,10 @@ export function RpcDown() {
   );
 }
 
-/** Connect gate: shows the child only when a wallet is connected. */
-export function NeedWallet({ children }: { children: (account: `0x${string}`) => ReactNode }) {
-  const { address } = useAccount();
-  if (!address) {
+/** Connect gate: children get the ACTOR (native QoreX account as 0x), not the wagmi EVM account. */
+export function NeedWallet({ children }: { children: (actor: `0x${string}`) => ReactNode }) {
+  const { actor, error, connected } = useActor();
+  if (!connected) {
     return (
       <div className="note">
         Connect QoreX to continue.{" "}
@@ -84,7 +111,9 @@ export function NeedWallet({ children }: { children: (account: `0x${string}`) =>
       </div>
     );
   }
-  return <>{children(address)}</>;
+  if (error) return <div className="note err">{error}</div>;
+  if (!actor) return <p className="muted">Reading your QoreX account…</p>;
+  return <>{children(actor.evm)}</>;
 }
 
 const LABEL: Record<Phase, string> = {
@@ -96,8 +125,10 @@ const LABEL: Record<Phase, string> = {
   failed: "Failed. Nothing changed.",
 };
 
-export function TxFlow({ phase, error, onRetry }: { phase: Phase; error: string | null; onRetry?: () => void }) {
+export function TxFlow({ phase, error, onRetry, relayDown }: { phase: Phase; error: string | null; onRetry?: () => void; relayDown?: boolean }) {
+  const { address } = useAccount();
   if (phase === "idle") return null;
+  const canSelf = !!relayDown && !!address && !!lastActor && address.toLowerCase() === lastActor.toLowerCase();
   const steps: Phase[] = ["signing", "wallet", "confirming", "done"];
   const idx = steps.indexOf(phase);
   return (
@@ -114,6 +145,11 @@ export function TxFlow({ phase, error, onRetry }: { phase: Phase; error: string 
           {onRetry && (
             <button className="btn small" onClick={onRetry}>
               Try again
+            </button>
+          )}{" "}
+          {canSelf && onRetry && (
+            <button className="btn small" onClick={() => { sendMyselfNext(); onRetry(); }}>
+              Send it myself
             </button>
           )}
         </div>

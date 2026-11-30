@@ -9,3 +9,5 @@ scripts/node_modules/
 scripts/.env.e2e
 scripts/.e2e-keys.json
 scripts/.e2e-state.json
+
+scripts/.env.relayer

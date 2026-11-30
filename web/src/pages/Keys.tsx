@@ -1,7 +1,7 @@
 import { generateSealKeys, toHex, type SealKeyPair } from "@qorechain/qoreseal";
 import { useCallback, useEffect, useState } from "react";
 import type { Address } from "viem";
-import { Details, NeedWallet, RpcDown, TxFlow } from "../components/ui";
+import { Details, NeedWallet, RelayNote, RpcDown, TxFlow } from "../components/ui";
 import { HANKO_ADDRESS } from "../config";
 import { isRpcDown, read } from "../lib/chain";
 import { downloadJson, forgetKey, keysFromBackup, loadKey, makeBackup, saveKey } from "../lib/keystore";
@@ -130,11 +130,12 @@ function KeysFor({ account }: { account: Address }) {
               </button>
               <h3 style={{ marginTop: 22 }}>Step 2. Register it</h3>
               <p className="muted">QoreX will ask you to sign once, then send one transaction.</p>
+              <RelayNote />
               <button className="btn primary" disabled={!backedUp || act.busy} onClick={register}>
                 Register my key
               </button>
               {!backedUp && <p className="small muted">Download the backup first to unlock this.</p>}
-              <TxFlow phase={act.phase} error={act.error} onRetry={register} />
+              <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={register} />
             </>
           )}
         </div>

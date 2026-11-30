@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import type { Address } from "viem";
-import { useAccount } from "wagmi";
-import { Details, NeedWallet, RpcDown, Stamp, TxFlow } from "../components/ui";
+import { useActor } from "../lib/actor";
+import { Details, NeedWallet, RelayNote, RpcDown, Stamp, TxFlow } from "../components/ui";
 import { CHAIN_ID, HANKO_ADDRESS } from "../config";
 import {
   buildResharePayload,
@@ -229,10 +229,11 @@ function VoteForm({ ctx, poll, id, account, onDone }: { ctx: PollCtx; poll: Poll
           </label>
         ))}
       </div>
+      <RelayNote />
       <button className="btn primary" disabled={pick === null || act.busy} onClick={seal}>
         Seal my vote
       </button>
-      <TxFlow phase={act.phase} error={act.error} onRetry={seal} />
+      <TxFlow phase={act.phase} error={act.error} relayDown={act.relayDown} onRetry={seal} />
       <Details>
         <p>
           Your choice is encrypted with a random key (AES-256-GCM). That key is split in three; each part is sealed to one keyholder with ML-KEM-1024. QoreX then
@@ -246,7 +247,8 @@ function VoteForm({ ctx, poll, id, account, onDone }: { ctx: PollCtx; poll: Poll
 // ---------------------------------------------------------------- counting
 
 function Counting({ ctx, poll, id, onDone }: { ctx: PollCtx; poll: PollData; id: bigint; onDone: () => void }) {
-  const { address } = useAccount();
+  const { actor } = useActor();
+  const address = actor?.evm;
   const idx = address ? poll.keyholders.findIndex((k) => k.toLowerCase() === address.toLowerCase()) : -1;
   return (
     <>
@@ -404,8 +406,9 @@ function KeyholderPanel({ ctx, poll, id, idx, account, onDone }: { ctx: PollCtx;
       ) : (
         <>
           <p className="muted small">Opens your piece of each vote and re-seals it for the other two keyholders. Nothing is revealed publicly.</p>
+          <RelayNote />
           <button className="btn primary" disabled={!ballots || a1.busy} onClick={share}>Share my part</button>
-          <TxFlow phase={a1.phase} error={a1.error} onRetry={share} />
+          <TxFlow phase={a1.phase} error={a1.error} relayDown={a1.relayDown} onRetry={share} />
         </>
       )}
 
@@ -424,8 +427,9 @@ function KeyholderPanel({ ctx, poll, id, idx, account, onDone }: { ctx: PollCtx;
             <li><span>Could not be read (spoiled)</span><b className="num">{preview.spoiled}</b></li>
           </ul>
           {!sumOk && <div className="note err">This adds up to {sum}, but {poll.uniqueVoters.toString()} people voted. Do not sign; wait for the other keyholders.</div>}
+          <RelayNote />
           <button className="btn primary" disabled={a2.busy || !sumOk} onClick={tally}>Count and sign</button>
-          <TxFlow phase={a2.phase} error={a2.error} onRetry={tally} />
+          <TxFlow phase={a2.phase} error={a2.error} relayDown={a2.relayDown} onRetry={tally} />
         </>
       )}
     </div>
