@@ -1,2 +1,6 @@
 node_modules/
 dist/
+
+# deploy tooling secrets
+scripts/.env
+scripts/node_modules/

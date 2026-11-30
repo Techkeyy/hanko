@@ -1,0 +1,22 @@
+{
+  "name": "hanko-scripts",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "keygen": "tsx keygen.ts",
+    "setup-account": "tsx setup-account.ts",
+    "deploy": "tsx deploy.ts",
+    "status": "tsx status.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@cosmjs/stargate": "^0.39.0",
+    "@qorechain/sdk": "0.14.0",
+    "viem": "^2.58.8"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
