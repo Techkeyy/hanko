@@ -4,19 +4,30 @@
 
 [![ci](https://github.com/Techkeyy/hanko/actions/workflows/ci.yml/badge.svg)](https://github.com/Techkeyy/hanko/actions/workflows/ci.yml)
 
-**[Live app](https://hanko-gold.vercel.app)** · **[Contract on the explorer](https://explore.qore.network/address/0x0527b51e3af8eeb53d63edaba32f2064c512af78?network=testnet)** (`0x0527b51e3af8eeb53d63edaba32f2064c512af78`) · **[On-chain proof: proofs/E2E.md](proofs/E2E.md)** · [Threat model](THREAT_MODEL.md) · [Audit](contracts/AUDIT.md) · [AI usage](AI_USAGE.md)
+**[Live app](https://hanko-gold.vercel.app)** · **[A finished poll](https://hanko-gold.vercel.app/p/2)** · **[Contract on the explorer](https://explore.qore.network/address/0x0527b51e3af8eeb53d63edaba32f2064c512af78?network=testnet)** (`0x0527b51e3af8eeb53d63edaba32f2064c512af78`) · **[On-chain proof](proofs/E2E.md)** · [Browser proof](proofs/BROWSER_UAT.md) · [Threat model](THREAT_MODEL.md) · [Audit](contracts/AUDIT.md) · [AI usage](AI_USAGE.md)
 
-Hanko (判子, a Japanese seal) runs secret votes for a DAO, a committee, a jury or a hackathon panel. A voter seals a ballot in the browser. Three keyholders count it after the poll closes. The chain checks the totals. Individual votes are never published.
+Hanko (判子, a Japanese personal seal) runs secret votes for a DAO, a committee, a jury or a hackathon panel. A voter seals a ballot in the browser. Three keyholders count it after the poll closes. The chain checks the totals. Individual votes are never published.
 
 > *"If this vote is stored in public, can someone read it in ten years?"*
 
-**Proof in 30 seconds:** poll [#2](https://hanko-gold.vercel.app/p/2) was run entirely from browsers with QoreX and [finalized on chain](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) as `[0,2,0]`, with no vote ever published. Every step was signed with ML-DSA-87 and checked by `pqcVerify`. 4 attacks were refused on chain ([E2E.md](proofs/E2E.md)). 75 contract tests and 10 web tests pass.
+Built for the QoreChain Build Before Q-Day fest (Encrypted Apps track) on the testnet `qorechain-diana`. Testnet only.
 
-Built for the QoreChain Build Before Q-Day fest (Encrypted Apps track), on the testnet `qorechain-diana`. Testnet only.
+![Hanko landing page: "Seal the vote. Keep it sealed past Q-Day." with a woodcut sealed envelope](docs/screenshots/desktop-hero.png)
 
-## Where Hanko beats the incumbent
+## Proof in 30 seconds
 
-Shielded voting on Snapshot ([Shutter](https://docs.shutter.network/), threshold BLS-based encryption) and [MACI](https://maci.pse.dev/) (ECDH over BabyJubJub) use classical elliptic-curve crypto. Their stored ciphertexts become readable on Q-Day, and anyone who copied them today can wait.
+- Poll [#2](https://hanko-gold.vercel.app/p/2) was run entirely from browsers with QoreX and [finalized on chain](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) as `[0,2,0]`. No vote was ever published.
+- Every step was signed with ML-DSA-87 and checked on chain by the `pqcVerify` precompile.
+- 4 attacks were refused on chain as mined, reverted transactions ([E2E.md](proofs/E2E.md)).
+- 75 contract tests and 10 web tests pass.
+
+![Poll 2 on the live app: Which demo city, finalized, Final seal, 0 / 2 / 0 totals, "Individual votes were never published"](docs/screenshots/desktop-poll2.png)
+
+## Why this exists
+
+Votes stored on a public chain are public. Hiding them with encryption helps only until the encryption breaks. An attacker can copy ciphertext today and read it later ("harvest now, read later").
+
+Shielded voting on Snapshot ([Shutter](https://docs.shutter.network/), threshold BLS-based encryption) and [MACI](https://maci.pse.dev/) (ECDH over BabyJubJub) use classical elliptic-curve crypto. Their stored ciphertexts become readable on Q-Day.
 
 Hanko is built the other way:
 
@@ -24,6 +35,10 @@ Hanko is built the other way:
 - Every action (create a poll, vote, reshare, post a tally, register a key) needs an **ML-DSA-87 signature, verified on chain** by the `pqcVerify` precompile. A stolen ECDSA key can do nothing in Hanko. The contract never looks at `msg.sender`.
 
 I did not re-run Shutter or MACI to test this. The comparison rests on their public designs. The Hanko side is what the tests and transactions below show.
+
+The landing page has an interactive illustration of the risk. Moving the year slider past about 2033 turns the classical ballot into plain text while the Hanko ballot stays sealed. It is an illustration, not a measurement: Q-Day's date is unknown.
+
+![Illustration on the landing page with the slider at 2035: the classical ballot reads "Vote: Option B", the Hanko ballot is still hex](docs/screenshots/desktop-scrubber.png)
 
 ## How it works
 
@@ -60,16 +75,18 @@ I did not re-run Shutter or MACI to test this. The comparison rests on their pub
 
 A keyholder should then click "Forget my key" (deletes the local ML-KEM secret). Long-term secrecy depends on that step. See [THREAT_MODEL.md](THREAT_MODEL.md).
 
+![The life of one ballot, a five step scroll story: Seal, Sign, Close and share, Count, Final](docs/screenshots/desktop-story.png)
+
 ## QoreChain features used, and where
 
 | Feature | Where it sits in the loop |
 |---|---|
 | **QoreSeal, ML-KEM-1024, `mlkem` mode** | Step 1 and 3: seals each key share and each reshare. Pure ML-KEM mode, so no X25519 key is needed. |
-| **Hanko's own KEM key registry**, bound by ML-DSA | Keyholders publish their ML-KEM public key with `registerKemKey`, signed with ML-DSA-87. The contract snapshots the three keys when a poll is created. We do not use the native registry because QoreX refuses `MsgRegisterKEMKey` from websites (SPIKES.md, section 4). |
+| **Hanko's own KEM key registry**, bound by ML-DSA | Keyholders publish their ML-KEM public key with `registerKemKey`, signed with ML-DSA-87. The contract snapshots the three keys when a poll is created. I do not use the native registry because QoreX refuses `MsgRegisterKEMKey` from websites ([SPIKES.md](SPIKES.md), section 4). |
 | **`pqcVerify`** (precompile `0x...0a01`) | Every action is checked with it on chain. |
 | **`pqcKeyStatus`** (precompile `0x...0a02`) | The contract reads the actor's registered ML-DSA key. It does not require `possessionProven`, because live accounts report false. A fresh sender-bound signature is the stronger proof. |
 | **EVM windows** | The relayer opens one scoped to the Hanko contract (3000 blocks), so it can send contract txs. |
-| **QoreX `signArbitrary`** | Gives the ML-DSA-87 half of each signature. Signed bytes: `"qorechain-msg-v1|qorechain-diana|0x" + 64 hex`. |
+| **QoreX `signArbitrary`** | Gives the ML-DSA-87 half of each signature. Signed bytes: `"qorechain-msg-v1\|qorechain-diana\|0x" + 64 hex`. |
 | **`@qorechain/sdk`, `@qorechain/qoreseal`, `@qorechain/qorex-rainbowkit`** | Relayer and scripts, ballot sealing in the browser, wallet connect. |
 
 ## What is proven
@@ -79,22 +96,32 @@ Levels: tests with mocked precompiles are component-level. On-chain scripted run
 | Claim | Evidence |
 |---|---|
 | A full poll runs on chain: keys, poll, 4 ballots with a re-vote, reshares, 2 signed tallies, Finalized `[1,1,1]`, spoiled 0 | [proofs/E2E.md](proofs/E2E.md), poll 1, [finalizing tx](https://explore.qore.network/tx/0x4364088047e4b4a85ac7782b63b42f20abf8a41929cb75fc56616f6e478a95bf) (row 7b) |
-| 4 attacks are refused, as mined failed txs: wrong ML-DSA key (`BadPqcSignature`), stale ballot after a re-vote (`BadPqcSignature`), voter not on the allowlist (`NotEligible`), tally before close (`PollNotClosed`) | [E2E.md, adversarial table](proofs/E2E.md) |
+| 4 attacks are refused, as mined failed txs: wrong ML-DSA key (`BadPqcSignature`), stale ballot after a re-vote (`BadPqcSignature`), voter not on the allowlist (`NotEligible`), tally before close (`PollNotClosed`) | [E2E.md, adversarial table](proofs/E2E.md): [0xc54aef85…](https://explore.qore.network/tx/0xc54aef8528ed9f2187aebd61a0a64d4e25d7ffdf10fba02fd57e4f209bb2cd14), [0xc6d0da15…](https://explore.qore.network/tx/0xc6d0da1518b77d8c69982753a924e3a8fbf82602766b1d3ac73bcfc81074f619), [0x6e82fbb1…](https://explore.qore.network/tx/0x6e82fbb13e79bbfcef080e4d38b21c77212443430c25ab6fbb1c6f830b014145), [0x2dc62de4…](https://explore.qore.network/tx/0x2dc62de427fd7828f59253f0e073bb4ec4641b920f8efa6073a353e67c7d0822) |
 | Ballot calldata and logs hold no plaintext vote | E2E.md row 5b, 4 ballot txs checked |
 | One keyholder alone cannot decrypt | E2E.md row 7c (offline assertion, no tx) |
 | A real QoreX browser key registration works end to end | Owner's browser: key generated in the page, QoreX `signArbitrary`, relay, `registerKemKey`, tx [`0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`](https://explore.qore.network/tx/0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150) |
 | **A whole poll driven from browsers with real QoreX accounts** (two accounts held by one owner; the third keyholder was an idle script backup): 2 keys, create, 3 ballots with a re-vote, 2 reshares, 2 signed counts, Finalized `[0,2,0]` | [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), [finalizing tx](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) |
-| The contract rules (payoff table, replay, domain separation, deadlines) | 75 forge tests, plus [contracts/AUDIT.md](contracts/AUDIT.md) |
+| The contract rules (payoff table, replay, domain separation, deadlines) | 75 forge tests, plus [contracts/AUDIT.md](contracts/AUDIT.md) (2 medium findings fixed, with regression tests) |
 
 The browser run used two QoreX accounts from one owner, each acting as a keyholder and a voter. The third keyholder was a script account kept as a backup, and it did not act. Keyholders being distinct people is a deployment choice, not something the test shows.
 
-## Browser walkthrough
+![The proof register on the landing page: real transactions, with the four refused attacks marked Refused](docs/screenshots/desktop-proof.png)
 
-1. **Keyholder page.** Generate an ML-KEM-1024 key in the browser, download the backup, then click "Register my key" (QoreX signs once).
-2. **Create a poll.** Enter the question, the options, the deadlines, three keyholder addresses and who can vote.
-3. **Vote.** Pick an option. The ballot is sealed in the browser and QoreX signs it. You can change your vote until the poll closes.
-4. **After close, each keyholder:** clicks "Share my part", then "Count and sign" (the page shows the count before you sign).
-5. **Finalized.** Anyone sees the totals. A voter can click "Was my ballot included?". Keyholders then click "Forget my key".
+The landing page also lists the polls it reads straight from the contract:
+
+![Live polls section reading poll 2 and poll 1 from the chain, both Finalized](docs/screenshots/desktop-polls.png)
+
+## Try it yourself in 5 minutes
+
+**No wallet needed (1 minute).** Open the [live app](https://hanko-gold.vercel.app). Wait for "Live from the chain" to list polls No. 2 and No. 1, both Finalized. Open [poll #2](https://hanko-gold.vercel.app/p/2): the result is on screen with the Final seal, and the page says individual votes were never published. Open the finalizing tx from the proof register. Drag the year slider on the landing page.
+
+**With QoreX (4 minutes).** Voting, key registration and counting need the QoreX wallet extension on testnet with a funded testnet account. Voting is gasless because of the relay.
+
+1. **Keyholder page** (`/keys`). Click "Generate my key", then "Download backup", then "Register my key" (QoreX signs once).
+2. **Create a poll** (`/new`, "Run a sealed vote" on the landing page). Enter the question, the options, the deadlines, three keyholder addresses and who can vote (anyone with a QoreX post-quantum key, or a list). Click "Seal and open the poll". Share the link it shows.
+3. **Vote.** Open the poll link, pick an option, click "Seal my vote". The ballot is sealed in the browser and QoreX signs it. Click "Change my vote" to re-vote until the poll closes.
+4. **After close, each of two keyholders:** click "Share my part", then "Count and sign" (the page shows the count before you sign).
+5. **Finalized.** Anyone sees the totals with the Final seal. A voter can click "Was my ballot included?". Keyholders then click "Forget my key" on the Keyholder page.
 
 The full run, with every tx, is in [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md).
 
@@ -107,6 +134,24 @@ The full run, with every tx, is in [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md
 **What it cannot do.** Forge or change an action. The actor and every field are inside the signed digest, and the contract checks the signature on chain. The relay only accepts five Hanko functions, checks argument shapes, and simulates before sending. A bad signature returns 400 with the contract's error and sends nothing.
 
 **Verify without us.** Anyone can submit the same signed action to the contract directly. The contract checks it the same way. The relay is a liveness and censorship dependency, not a trust dependency for correctness.
+
+## Repo map
+
+| Path | Job |
+|---|---|
+| `contracts/src/Hanko.sol` | The contract: polls, ballots, reshares, tallies, status machine, `pqcVerify` checks |
+| `contracts/test/Hanko.t.sol` | 75 forge tests with mocked precompiles |
+| `contracts/AUDIT.md` | Red-team findings and fixes |
+| `web/src/pages/` | Home, Keys (keyholder), NewPoll, Poll (vote, count, result) |
+| `web/src/lib/ballot.ts` | Ballot sealing, Shamir split, reshare, local counting |
+| `web/src/lib/qorex.ts`, `submit.ts` | QoreX signing, relay submit |
+| `web/src/lib/keystore.ts` | Local ML-KEM key storage, backup, forget |
+| `web/relay/handler.ts` | The relay: validates, simulates, sends, pays gas |
+| `web/src/components/` | Scrubber, Story, Seal and shared UI |
+| `scripts/` | Deploy, account setup, status, and the scripted on-chain E2E run |
+| `deployments/diana.json` | Deployed contract address and block |
+| `proofs/` | E2E and browser run records with every tx |
+| `THREAT_MODEL.md`, `AI_USAGE.md`, `SPIKES.md` | Threat model, how AI was used, early feasibility notes |
 
 ## Tests
 
@@ -144,14 +189,16 @@ The relay needs `HANKO_RELAYER_MNEMONIC` in the environment to send. Never commi
 - **Testnet only.** Mainnet needs the PQC precompiles activated by governance. Nothing here ran against mainnet.
 - **The relay is a liveness and censorship dependency.**
 - **Forgetting the key is on the keyholder.** If a keyholder keeps the ML-KEM secret, later theft of it exposes the stored ballots for that keyholder's share.
+- **The browser proof used one owner for two keyholder accounts.** Distinct keyholders are a deployment choice, not something the test shows.
 - The contract tests use mocked precompiles. The real `pqcVerify` path is proven by the on-chain scripted run, not by forge.
+- The year slider on the landing page is an illustration, not a measurement.
 
 ## Credits
 
 - [QoreChain](https://docs.qorechain.io) kits: `@qorechain/sdk`, `@qorechain/qoreseal`, `@qorechain/qorex-rainbowkit`, `@qorechain/evm`.
 - `shamir-secret-sharing`, viem, wagmi, RainbowKit, Foundry.
 - [Countersign](https://github.com/ayush-ranjan-official/Countersign): the `signArbitrary` message format and the `pqcVerify` guard pattern.
-- [Lockstep](https://github.com/goat-dev8/lockstep): SDK probes and the `registerKemKey` evidence we built the fallback from.
+- [Lockstep](https://github.com/goat-dev8/lockstep): SDK probes and the `registerKemKey` evidence I built the fallback from.
 
 ## License
 

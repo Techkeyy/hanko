@@ -11,3 +11,7 @@ scripts/.e2e-keys.json
 scripts/.e2e-state.json
 
 scripts/.env.relayer
+
+*.tsbuildinfo
+.env.*
+!.env.example
