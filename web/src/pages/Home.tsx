@@ -222,34 +222,39 @@ function PollSlip({ r }: { r: Row }) {
 
 // ------------------------------------------------------------------ proof register
 
-const proofs: { what: string; note: string; tx: string; refused?: string }[] = [
+const proofs: { what: string; note: string; tx: string; cosmos: string; refused?: string }[] = [
   {
     what: "A whole poll run from browsers with real QoreX accounts",
     note: "Poll #2 finalized with totals 0, 2, 0",
     tx: "0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e",
+    cosmos: "11D5729EE29DA3D98F32DB80E8CF23DE798645325E082BA511FDD9070AF0B39B",
   },
   {
     what: "Ballot signed with the wrong ML-DSA key",
     note: "The chain checked the signature and refused it",
     tx: "0xc54aef8528ed9f2187aebd61a0a64d4e25d7ffdf10fba02fd57e4f209bb2cd14",
+    cosmos: "8BB7DD26BC4F9A86018EF2497DD7A526534D33B5FA569AA5D1E5C49402CC3AA6",
     refused: "BadPqcSignature",
   },
   {
     what: "Old ballot replayed after a re-vote",
     note: "A replaced ballot cannot come back",
     tx: "0xc6d0da1518b77d8c69982753a924e3a8fbf82602766b1d3ac73bcfc81074f619",
+    cosmos: "CA633E1F3137F7851FB0F0E7947F4C95BA9FABE736219EDE84548658A1E8A5BF",
     refused: "BadPqcSignature",
   },
   {
     what: "Voter who is not on the list",
     note: "A validly signed ballot from an account that is not allowed",
     tx: "0x6e82fbb13e79bbfcef080e4d38b21c77212443430c25ab6fbb1c6f830b014145",
+    cosmos: "D9523015F64450411CFE47BF4CF1A33A1A26F0D11871DFF889684D99ADB5F378",
     refused: "NotEligible",
   },
   {
     what: "Totals posted before the poll closed",
     note: "Counting cannot start early",
     tx: "0x2dc62de427fd7828f59253f0e073bb4ec4641b920f8efa6073a353e67c7d0822",
+    cosmos: "4592B2E3415EB5C0AB96A3DC59F373C460D80404AF94D1C324E8C5D47E74A0CA",
     refused: "PollNotClosed",
   },
 ];
@@ -261,7 +266,7 @@ function ProofRegister() {
       <div className="container">
         <Reveal className="sec-head">
           <h2 id="h-proof">Don't take our word for it</h2>
-          <p>Every row is a real transaction on QoreChain testnet. The refusals were mined and reverted, so you can open them and see the chain say no.</p>
+          <p>Every row is a real transaction on QoreChain testnet. The refusals were mined and reverted: their EVM receipt has status 0 (<span className="mono">eth_getTransactionReceipt</span>). The explorer opens on Mainnet, so switch it to Testnet; it labels the outer Cosmos transaction "success" even when the EVM call inside reverted.</p>
         </Reveal>
         <table className={"register rv" + (shown ? " in" : "")} ref={ref}>
           <thead>
@@ -279,7 +284,7 @@ function ProofRegister() {
                   <small>{p.note}</small>
                 </td>
                 <td>
-                  <a className="tx" href={`${EXPLORER}/tx/${p.tx}`} target="_blank" rel="noreferrer" aria-label={`Open transaction ${p.tx.slice(0, 10)} in the explorer`}>
+                  <a className="tx" href={`${EXPLORER}/tx/${p.cosmos}?network=testnet`} target="_blank" rel="noreferrer" aria-label={`Open transaction ${p.tx.slice(0, 10)} in the explorer`}>
                     {p.tx.slice(0, 10)}…
                   </a>
                 </td>

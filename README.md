@@ -16,9 +16,11 @@ Built for the QoreChain Build Before Q-Day fest (Encrypted Apps track) on the te
 
 ## Proof in 30 seconds
 
-- Poll [#2](https://hanko-gold.vercel.app/p/2) was run entirely from browsers with QoreX and [finalized on chain](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) as `[0,2,0]`. No vote was ever published.
+- Poll [#2](https://hanko-gold.vercel.app/p/2) was run entirely from browsers with QoreX and [finalized on chain](https://explore.qore.network/tx/11D5729EE29DA3D98F32DB80E8CF23DE798645325E082BA511FDD9070AF0B39B?network=testnet) as `[0,2,0]`. No vote was ever published.
 - Every step was signed with ML-DSA-87 and checked on chain by the `pqcVerify` precompile.
 - 4 attacks were refused on chain as mined, reverted transactions ([E2E.md](proofs/E2E.md)).
+
+> Explorer tips: links use the Cosmos tx hash; if one says "not found", switch the explorer to **Testnet** (top right). The explorer shows the outer Cosmos tx as "success" even when the EVM call reverted; the revert is in the EVM receipt (`status 0x0` from `eth_getTransactionReceipt` on https://evm-testnet.qore.host).
 - 75 contract tests and 10 web tests pass.
 
 ![Poll 2 on the live app: Which demo city, finalized, Final seal, 0 / 2 / 0 totals, "Individual votes were never published"](docs/screenshots/desktop-poll2.png)
@@ -95,12 +97,12 @@ Levels: tests with mocked precompiles are component-level. On-chain scripted run
 
 | Claim | Evidence |
 |---|---|
-| A full poll runs on chain: keys, poll, 4 ballots with a re-vote, reshares, 2 signed tallies, Finalized `[1,1,1]`, spoiled 0 | [proofs/E2E.md](proofs/E2E.md), poll 1, [finalizing tx](https://explore.qore.network/tx/0x4364088047e4b4a85ac7782b63b42f20abf8a41929cb75fc56616f6e478a95bf) (row 7b) |
-| 4 attacks are refused, as mined failed txs: wrong ML-DSA key (`BadPqcSignature`), stale ballot after a re-vote (`BadPqcSignature`), voter not on the allowlist (`NotEligible`), tally before close (`PollNotClosed`) | [E2E.md, adversarial table](proofs/E2E.md): [0xc54aef85…](https://explore.qore.network/tx/0xc54aef8528ed9f2187aebd61a0a64d4e25d7ffdf10fba02fd57e4f209bb2cd14), [0xc6d0da15…](https://explore.qore.network/tx/0xc6d0da1518b77d8c69982753a924e3a8fbf82602766b1d3ac73bcfc81074f619), [0x6e82fbb1…](https://explore.qore.network/tx/0x6e82fbb13e79bbfcef080e4d38b21c77212443430c25ab6fbb1c6f830b014145), [0x2dc62de4…](https://explore.qore.network/tx/0x2dc62de427fd7828f59253f0e073bb4ec4641b920f8efa6073a353e67c7d0822) |
+| A full poll runs on chain: keys, poll, 4 ballots with a re-vote, reshares, 2 signed tallies, Finalized `[1,1,1]`, spoiled 0 | [proofs/E2E.md](proofs/E2E.md), poll 1, [finalizing tx](https://explore.qore.network/tx/339E4A7683ED16787203AD2DBC289B9F3FA66265C9552C359B08161B43652D81?network=testnet) (row 7b) |
+| 4 attacks are refused, as mined failed txs: wrong ML-DSA key (`BadPqcSignature`), stale ballot after a re-vote (`BadPqcSignature`), voter not on the allowlist (`NotEligible`), tally before close (`PollNotClosed`) | [E2E.md, adversarial table](proofs/E2E.md): [0xc54aef85…](https://explore.qore.network/tx/8BB7DD26BC4F9A86018EF2497DD7A526534D33B5FA569AA5D1E5C49402CC3AA6?network=testnet), [0xc6d0da15…](https://explore.qore.network/tx/CA633E1F3137F7851FB0F0E7947F4C95BA9FABE736219EDE84548658A1E8A5BF?network=testnet), [0x6e82fbb1…](https://explore.qore.network/tx/D9523015F64450411CFE47BF4CF1A33A1A26F0D11871DFF889684D99ADB5F378?network=testnet), [0x2dc62de4…](https://explore.qore.network/tx/4592B2E3415EB5C0AB96A3DC59F373C460D80404AF94D1C324E8C5D47E74A0CA?network=testnet) |
 | Ballot calldata and logs hold no plaintext vote | E2E.md row 5b, 4 ballot txs checked |
 | One keyholder alone cannot decrypt | E2E.md row 7c (offline assertion, no tx) |
-| A real QoreX browser key registration works end to end | Owner's browser: key generated in the page, QoreX `signArbitrary`, relay, `registerKemKey`, tx [`0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`](https://explore.qore.network/tx/0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150) |
-| **A whole poll driven from browsers with real QoreX accounts** (two accounts held by one owner; the third keyholder was an idle script backup): 2 keys, create, 3 ballots with a re-vote, 2 reshares, 2 signed counts, Finalized `[0,2,0]` | [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), [finalizing tx](https://explore.qore.network/tx/0x28522edeec4168e7b7ff7754db377becf6b2c51c66ea3889d8048c7a8790032e) |
+| A real QoreX browser key registration works end to end | Owner's browser: key generated in the page, QoreX `signArbitrary`, relay, `registerKemKey`, tx [`0x4e5ff9ca382095b77a73d66ad4f54e3b9218fe95a5f57da577092bd664da7150`](https://explore.qore.network/tx/64B2CAF1B7A57B32DB62A6CFE65025711AAD8F9F29E29A60FEBE2092BC22A30F?network=testnet) |
+| **A whole poll driven from browsers with real QoreX accounts** (two accounts held by one owner; the third keyholder was an idle script backup): 2 keys, create, 3 ballots with a re-vote, 2 reshares, 2 signed counts, Finalized `[0,2,0]` | [proofs/BROWSER_UAT.md](proofs/BROWSER_UAT.md), [finalizing tx](https://explore.qore.network/tx/11D5729EE29DA3D98F32DB80E8CF23DE798645325E082BA511FDD9070AF0B39B?network=testnet) |
 | The contract rules (payoff table, replay, domain separation, deadlines) | 75 forge tests, plus [contracts/AUDIT.md](contracts/AUDIT.md) (2 medium findings fixed, with regression tests) |
 
 The browser run used two QoreX accounts from one owner, each acting as a keyholder and a voter. The third keyholder was a script account kept as a backup, and it did not act. Keyholders being distinct people is a deployment choice, not something the test shows.
