@@ -4,7 +4,7 @@
 
 [![ci](https://github.com/Techkeyy/hanko/actions/workflows/ci.yml/badge.svg)](https://github.com/Techkeyy/hanko/actions/workflows/ci.yml)
 
-**[Live app](https://hanko-gold.vercel.app)** · **[A finished poll](https://hanko-gold.vercel.app/p/2)** · **[Contract on the explorer](https://explore.qore.network/address/0x0527b51e3af8eeb53d63edaba32f2064c512af78?network=testnet)** (`0x0527b51e3af8eeb53d63edaba32f2064c512af78`) · **[On-chain proof](proofs/E2E.md)** · [Browser proof](proofs/BROWSER_UAT.md) · [Threat model](THREAT_MODEL.md) · [Audit](contracts/AUDIT.md) · [AI usage](AI_USAGE.md)
+**[Demo video](https://youtu.be/boyumF4qcS0)** · **[Live app](https://hanko-gold.vercel.app)** · **[A finished poll](https://hanko-gold.vercel.app/p/2)** · **[Contract on the explorer](https://explore.qore.network/address/0x0527b51e3af8eeb53d63edaba32f2064c512af78?network=testnet)** (`0x0527b51e3af8eeb53d63edaba32f2064c512af78`) · **[On-chain proof](proofs/E2E.md)** · [Browser proof](proofs/BROWSER_UAT.md) · [Threat model](THREAT_MODEL.md) · [Audit](contracts/AUDIT.md) · [AI usage](AI_USAGE.md)
 
 Hanko (判子, a Japanese personal seal) runs secret votes for a DAO, a committee, a jury or a hackathon panel. A voter seals a ballot in the browser. Three keyholders count it after the poll closes. The chain checks the totals. Individual votes are never published.
 
