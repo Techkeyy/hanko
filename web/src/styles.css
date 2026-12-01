@@ -63,7 +63,8 @@ h3 { font-size: 1.25rem; }
 p { margin: 0 0 1em; }
 a { color: var(--fg); text-decoration-color: var(--seal); text-underline-offset: 4px; text-decoration-thickness: 1.5px; }
 a:hover { text-decoration-color: var(--seal-lite); }
-.num, .count { font-variant-numeric: tabular-nums; }
+input, select, textarea, button { font: inherit; }
+.num, .count { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum", "lnum"; }
 .muted { color: var(--fg-dim); }
 .faint { color: var(--fg-faint); }
 .small { font-size: 0.9375rem; }
@@ -126,7 +127,7 @@ nav.links a.nav:hover, nav.links a.nav[aria-current="page"] { color: var(--paper
 
 /* ------------------------------------------------------------ forms */
 label.f { display: block; font-weight: 600; font-size: 0.9375rem; margin: 20px 0 6px; }
-input[type="text"], textarea, select {
+input[type="text"], input[type="number"], input[type="datetime-local"], textarea, select {
   width: 100%;
   font: 1rem var(--sans);
   padding: 11px 12px;
@@ -140,6 +141,22 @@ input[type="text"]::placeholder, textarea::placeholder { color: var(--fg-faint);
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--seal-lite); outline-offset: 1px; }
 .sheet input:focus, .sheet textarea:focus, .sheet select:focus { outline-color: var(--seal-btn); }
 textarea { min-height: 96px; resize: vertical; }
+input[type="number"], input[type="datetime-local"], select { font-variant-numeric: tabular-nums lining-nums; font-feature-settings: "tnum", "lnum"; letter-spacing: 0.01em; }
+input[type="number"], input[type="datetime-local"] { accent-color: var(--seal-btn); color-scheme: dark; }
+.sheet input[type="number"], .sheet input[type="datetime-local"], .sheet select { color-scheme: light; }
+select { color-scheme: dark; }
+.sheet select { color-scheme: light; }
+input[type="datetime-local"]::-webkit-calendar-picker-indicator { cursor: pointer; opacity: 0.85; padding: 4px; border-radius: 3px; }
+.sheet input[type="datetime-local"]::-webkit-calendar-picker-indicator { filter: none; }
+input[type="datetime-local"]::-webkit-calendar-picker-indicator:hover { background: color-mix(in srgb, var(--fg) 12%, transparent); }
+input[type="datetime-local"]::-webkit-datetime-edit-hour-field:focus, input[type="datetime-local"]::-webkit-datetime-edit-minute-field:focus, input[type="datetime-local"]::-webkit-datetime-edit-day-field:focus, input[type="datetime-local"]::-webkit-datetime-edit-month-field:focus, input[type="datetime-local"]::-webkit-datetime-edit-year-field:focus { background: var(--seal-btn); color: var(--seal-ink); border-radius: 2px; outline: none; }
+input[type="number"]:focus, input[type="datetime-local"]:focus, select:focus { border-color: var(--seal-lite); }
+.sheet input[type="number"]:focus, .sheet input[type="datetime-local"]:focus, .sheet select:focus { border-color: var(--seal-btn); }
+/* numerals: Fraunces with a deliberate lining, tabular treatment */
+.bar .lbl .num, ul.plain b.num, .ballot .meta.num, .ballot .sheet-head .num { font-family: var(--serif); font-weight: 600; font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.01em; }
+.bar .lbl .num { font-size: 1.2rem; }
+ul.plain b.num { font-size: 1.15rem; }
+a.slip .tot b, a.slip .tot .num { font-variant-numeric: lining-nums tabular-nums; }
 
 /* ------------------------------------------------------------ paper */
 .sheet {
@@ -320,7 +337,7 @@ ol.rite { list-style: none; margin: 0; padding: 0; position: relative; }
 .broken .seal-body { opacity: 0.55; }
 .scrub-ctl { margin-top: 32px; }
 .scrub-row { display: flex; align-items: center; gap: 24px; }
-.scrub-year { font: 500 clamp(2.4rem, 5vw, 3.4rem)/1 var(--serif); font-variant-numeric: tabular-nums; min-width: 4.4ch; color: var(--paper); }
+.scrub-year { font: 500 clamp(2.6rem, 5.4vw, 3.8rem)/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; font-feature-settings: "lnum", "tnum"; letter-spacing: -0.03em; min-width: 4.4ch; color: var(--paper); }
 .scrub-range { flex: 1; position: relative; padding-top: 32px; }
 .qday-flag { position: absolute; top: 0; transform: translateX(-50%); font-size: 0.9375rem; font-weight: 600; color: var(--seal-lite); white-space: nowrap; }
 .qday-flag::after { content: ""; display: block; width: 1.5px; height: 10px; background: var(--seal); margin: 2px auto 0; }
@@ -368,7 +385,7 @@ input[type="range"]:focus-visible { outline: 2px solid var(--seal-lite); outline
 .slip-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 a.slip { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 8px 20px; align-items: center; background: var(--paper); color: #1d1a17; padding: 20px 24px; border-radius: 4px; text-decoration: none; box-shadow: 0 10px 24px -18px rgba(0, 0, 0, 0.9); transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 a.slip:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -16px rgba(0, 0, 0, 0.95); }
-a.slip .no { font: 500 1.6rem/1 var(--serif); font-variant-numeric: tabular-nums; color: #4d463c; }
+a.slip .no { font: 500 1.6rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.02em; color: #4d463c; }
 a.slip .q { font: 500 1.25rem/1.3 var(--serif); }
 a.slip .tot { grid-column: 2 / 4; display: flex; gap: 12px; align-items: center; font-size: 0.9375rem; color: #4d463c; }
 .slip .tbar { display: flex; height: 8px; flex: 1; max-width: 240px; background: #ddd0b3; border-radius: 2px; overflow: hidden; gap: 2px; }
@@ -415,7 +432,7 @@ a.slip .tot { grid-column: 2 / 4; display: flex; gap: 12px; align-items: center;
 .doc-sec { border-top: 1px solid var(--line); margin-top: 32px; padding-top: 24px; }
 .doc-sec > h3 { margin-bottom: 6px; }
 .opt-row { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
-.opt-row .no { width: 28px; font: 500 1.25rem var(--serif); color: var(--fg-dim); text-align: right; flex: none; }
+.opt-row .no { width: 28px; font: 500 1.25rem var(--serif); font-variant-numeric: lining-nums tabular-nums; color: var(--fg-dim); text-align: right; flex: none; }
 .kh-row { margin-bottom: 16px; }
 .kh-state { min-height: 1.6em; font-size: 0.9375rem; margin-top: 4px; }
 .cols2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }

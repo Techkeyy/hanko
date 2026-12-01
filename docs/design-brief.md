@@ -47,5 +47,5 @@ No libraries needed (no framer-motion); CSS + small hooks.
 - No em/en dashes in visible UI text. Body text >= 15px, nothing meaningful < 14px.
 - Mobile 375px: no horizontal overflow, hero stacks (image below text, smaller), sticky story degrades gracefully.
 - Keyboard focus visible (vermilion outline), labels on all inputs, aria-live on status changes.
-- `pnpm` must use `--ignore-workspace`. Typecheck `./node_modules/.bin/tsc -b`, tests `./node_modules/.bin/vitest run`, build `./node_modules/.bin/vite build`. Run `node C:/Users/HomePC/Desktop/skill/design-skill/scripts/audit_ui_text.js .` (read it first) and fix failures.
+- `pnpm` must use `--ignore-workspace`. Typecheck `./node_modules/.bin/tsc -b`, tests `./node_modules/.bin/vitest run`, build `./node_modules/.bin/vite build`. Run `the design-skill `audit_ui_text.js` script` (read it first) and fix failures.
 - Do not commit, do not deploy.
