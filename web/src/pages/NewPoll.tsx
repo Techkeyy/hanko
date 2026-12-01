@@ -19,6 +19,24 @@ const REVEAL = [
   { label: "1 hour", s: 3600 },
   { label: "1 day", s: 86400 },
 ];
+const CUSTOM = -1;
+/** Contract bounds for the counting window (Hanko.sol MIN/MAX_REVEAL_WINDOW). */
+const REVEAL_MIN = 600;
+const REVEAL_MAX = 7 * 86400;
+const UNIT = { minutes: 60, hours: 3600, days: 86400 } as const;
+type Unit = keyof typeof UNIT;
+
+/** "2026-12-01T14:30" for a datetime-local input, in local time. */
+function localInput(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+const fmt = (ms: number) => new Date(ms).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+function span(s: number) {
+  if (s % 86400 === 0) return `${s / 86400} day${s === 86400 ? "" : "s"}`;
+  if (s % 3600 === 0) return `${s / 3600} hour${s === 3600 ? "" : "s"}`;
+  return `${Math.round(s / 60)} minutes`;
+}
 
 type Check = "idle" | "checking" | "ok" | "no" | "bad";
 
@@ -33,6 +51,14 @@ function Form({ account }: { account: Address }) {
   const [options, setOptions] = useState(["", ""]);
   const [closeS, setCloseS] = useState(3600);
   const [revealS, setRevealS] = useState(3600);
+  const [closeAt, setCloseAt] = useState(() => localInput(new Date(Date.now() + 2 * 86400e3)));
+  const [revealN, setRevealN] = useState("2");
+  const [revealU, setRevealU] = useState<Unit>("hours");
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
   const [khs, setKhs] = useState(["", "", ""]);
   const [checks, setChecks] = useState<Check[]>(["idle", "idle", "idle"]);
   const [anyone, setAnyone] = useState(true);
@@ -61,6 +87,12 @@ function Form({ account }: { account: Address }) {
   const khLower = khs.map((k) => k.trim().toLowerCase());
   const distinct = new Set(khLower).size === 3;
   const optsClean = options.map((o) => o.trim());
+
+  // Deadlines: presets or custom. Custom close is a wall-clock time; custom window is n x unit.
+  const closeMs = closeS === CUSTOM ? new Date(closeAt).getTime() : now + closeS * 1000;
+  const closeOk = Number.isFinite(closeMs) && closeMs >= now + 5 * 60e3;
+  const revealSec = revealS === CUSTOM ? Math.round(Number(revealN) * UNIT[revealU]) : revealS;
+  const revealOk = Number.isFinite(revealSec) && revealSec >= REVEAL_MIN && revealSec <= REVEAL_MAX;
   const valid =
     !!HANKO_ADDRESS &&
     question.trim().length > 0 &&
@@ -68,14 +100,17 @@ function Form({ account }: { account: Address }) {
     optsClean.every(Boolean) &&
     checks.every((c) => c === "ok") &&
     distinct &&
-    votersOk;
+    votersOk &&
+    closeOk &&
+    revealOk;
 
   const create = () =>
     act.run(async (set) => {
       const block = await publicClient.getBlock();
-      const closesAt = block.timestamp + BigInt(closeS);
+      const closesAt = closeS === CUSTOM ? BigInt(Math.floor(new Date(closeAt).getTime() / 1000)) : block.timestamp + BigInt(closeS);
+      if (closesAt <= block.timestamp + 60n) throw new Error("The closing time has passed. Pick a later time.");
       const keyholders = khs.map((k) => k.trim()) as [Address, Address, Address];
-      const args = [account, question.trim(), optsClean, closesAt, BigInt(revealS), keyholders, voters] as const;
+      const args = [account, question.trim(), optsClean, closesAt, BigInt(revealSec), keyholders, voters] as const;
       const digest = await read<string>("pollDigest", args.slice(0, 7) as never);
       const sig = await signDigest(account, digest);
       const { receipt } = await submit({ functionName: "createPoll", args: [...args, sig], account }, set);
@@ -127,15 +162,43 @@ function Form({ account }: { account: Address }) {
               <label className="f" htmlFor="c" style={{ marginTop: 8 }}>Voting closes in</label>
               <select id="c" value={closeS} onChange={(e) => setCloseS(+e.target.value)}>
                 {CLOSE.map((c) => <option key={c.s} value={c.s}>{c.label}</option>)}
+                <option value={CUSTOM}>Pick a date and time…</option>
               </select>
+              {closeS === CUSTOM && (
+                <input type="datetime-local" aria-label="Voting closes at" value={closeAt} min={localInput(new Date(now + 5 * 60e3))} onChange={(e) => setCloseAt(e.target.value)} style={{ marginTop: 8 }} />
+              )}
+              <p className="small muted" style={{ marginTop: 6 }}>Until then voters can vote and change their vote. After it, no one can.</p>
+              {!closeOk && <p className="small bad">Pick a time at least 5 minutes from now.</p>}
             </div>
             <div>
               <label className="f" htmlFor="r" style={{ marginTop: 8 }}>Keyholders then have</label>
               <select id="r" value={revealS} onChange={(e) => setRevealS(+e.target.value)}>
                 {REVEAL.map((c) => <option key={c.s} value={c.s}>{c.label}</option>)}
+                <option value={CUSTOM}>Custom…</option>
               </select>
+              {revealS === CUSTOM && (
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <input type="number" aria-label="Counting window length" min={1} step={1} value={revealN} onChange={(e) => setRevealN(e.target.value)} style={{ width: "6em" }} />
+                  <select aria-label="Counting window unit" value={revealU} onChange={(e) => setRevealU(e.target.value as Unit)}>
+                    <option value="minutes">minutes</option>
+                    <option value="hours">hours</option>
+                    <option value="days">days</option>
+                  </select>
+                </div>
+              )}
+              <p className="small muted" style={{ marginTop: 6 }}>Time to count after voting closes. Two keyholders must share their parts and sign matching totals in this window, or the poll ends as "Could not count".</p>
+              {!revealOk ? (
+                <p className="small bad">Between 10 minutes and 7 days.</p>
+              ) : revealSec < 3600 ? (
+                <p className="small bad">Under an hour is easy to miss. Make sure two keyholders are ready right at closing.</p>
+              ) : null}
             </div>
           </div>
+          {closeOk && revealOk && (
+            <p className="small" style={{ marginTop: 12 }}>
+              Voting closes <b>{fmt(closeMs)}</b>. Counting must finish by <b>{fmt(closeMs + revealSec * 1000)}</b> ({span(revealSec)} later).
+            </p>
+          )}
         </div>
 
         <div className="doc-sec">
